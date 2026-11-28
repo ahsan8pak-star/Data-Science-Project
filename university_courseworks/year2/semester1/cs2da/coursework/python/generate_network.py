@@ -16,7 +16,7 @@ SPEED_MID = 20.0   # miles per hour: pairwise distance between 5 and 10 miles
 SPEED_HIGH = 30.0  # miles per hour: pairwise distance above 10 miles
 
 
-class _JavaRandom:
+class _Random:
     """
     Python twin of ``java.util.Random`` for the network data generation.
 
@@ -69,7 +69,7 @@ def generate(student_id: int, n: int = 6):
     Return the n x n adjacency matrix of direct distances (miles) for the
     student number, with NaN marking a missing road.
     """
-    random = _JavaRandom(student_id)
+    random = _Random(student_id)
     offset = (student_id % 5) / 5.0
 
     distances = [[float("nan")] * n for _ in range(n)]
