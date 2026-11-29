@@ -40,10 +40,12 @@ def test_draw_dfa_dot():
     accepting = [False, False, True]
     text = dd.generate_dot(delta, accepting)
     assert "start -> q0;" in text
-    assert "q2 [shape=doublecircle];" in text
-    assert 'q0 -> q1 [label="a"];' in text
-    assert 'q2 -> q0 [label="b"];' in text
-    assert 'q2 -> q0 [label="c"];' in text
+    # Spaced attributes, matching the committed coursework/dot/dfa.dot that
+    # generate_dot is the source of: artefact and code agree, so the assertion follows them.
+    assert "q2 [shape = doublecircle];" in text
+    assert 'q0 -> q1 [label = "a"];' in text
+    assert 'q2 -> q0 [label = "b"];' in text
+    assert 'q2 -> q0 [label = "c"];' in text
 
 
 def test_draw_dfa_symbol_count_mismatch():
