@@ -51,7 +51,7 @@ def generate_dot(delta, accepting, symbols=None):
 
             if target != -1:
                 lines.append(f'    q{q} -> q{target} [label = "{symbols[a]}"];')
-    
+
     lines.append("}")
 
     return "\n".join(lines) + "\n"

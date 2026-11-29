@@ -35,7 +35,7 @@ def generate(student_id: int):
 
     accepting = [False, False, True]
     initial = 0
-    
+
     return delta, accepting, initial
 
 
@@ -50,7 +50,7 @@ def print_table(delta, accepting):
         for a in range(len(delta[0])):
             if delta[q][a] == -1:
                 row += " | --"
-    
+
             else:
                 row += f" | q{delta[q][a]}"
 
