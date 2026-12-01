@@ -35,8 +35,15 @@ from pathlib import Path
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve()
-while PROJECT_ROOT.name != "Data-Science-Project":
+# The root is found by its AGENTS.md marker, not by the folder's name: a
+# clone in a workspace named after the backup looped forever at the root.
+PROJECT_ROOT = Path(__file__).resolve().parent
+while not (PROJECT_ROOT / "AGENTS.md").is_file():
+    if PROJECT_ROOT.parent == PROJECT_ROOT:
+        raise FileNotFoundError(
+            f"no AGENTS.md above {Path(__file__).resolve()}; "
+            "the repository root could not be located"
+        )
     PROJECT_ROOT = PROJECT_ROOT.parent
 
 COURSEWORKS = PROJECT_ROOT / "university_courseworks"

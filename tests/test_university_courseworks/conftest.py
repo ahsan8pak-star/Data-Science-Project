@@ -62,9 +62,15 @@ if "tkinter" not in sys.modules:
 
 from pathlib import Path
 
-# Walk up until the repository root (named 'Data-Science-Project') is found.
-PROJECT_ROOT = Path(__file__).resolve()
-while PROJECT_ROOT.name != 'Data-Science-Project':
+# The root is found by its AGENTS.md marker, not by the folder's name: a
+# clone in a workspace named after the backup looped forever at the root.
+PROJECT_ROOT = Path(__file__).resolve().parent
+while not (PROJECT_ROOT / "AGENTS.md").is_file():
+    if PROJECT_ROOT.parent == PROJECT_ROOT:
+        raise FileNotFoundError(
+            f"no AGENTS.md above {Path(__file__).resolve()}; "
+            "the repository root could not be located"
+        )
     PROJECT_ROOT = PROJECT_ROOT.parent
 
 CS1IP = PROJECT_ROOT / 'university_courseworks' / 'year1' / 'semester1' / 'cs1ip'

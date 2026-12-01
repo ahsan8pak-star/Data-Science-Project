@@ -40,10 +40,15 @@ import types
 from unittest.mock import patch
 from pathlib import Path
 
-# This finds the root by looking for the directory containing the projects
-# Replace 'Data-Science-Project' with the exact name of the root folder if it differs
-PROJECT_ROOT = Path(__file__).resolve()
-while PROJECT_ROOT.name != 'Data-Science-Project':
+# Found by the AGENTS.md marker rather than the folder's name: a clone in a
+# workspace named after the backup used to walk past the root and loop forever.
+PROJECT_ROOT = Path(__file__).resolve().parent
+while not (PROJECT_ROOT / "AGENTS.md").is_file():
+    if PROJECT_ROOT.parent == PROJECT_ROOT:
+        raise FileNotFoundError(
+            f"no AGENTS.md above {Path(__file__).resolve()}; "
+            "the repository root could not be located"
+        )
     PROJECT_ROOT = PROJECT_ROOT.parent
 
 PYTHON_SOURCE_DIR = PROJECT_ROOT / 'python'
