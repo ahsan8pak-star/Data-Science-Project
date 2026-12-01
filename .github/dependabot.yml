@@ -10,4 +10,9 @@ updates:
     schedule:
       interval: "weekly"
 
+  - package-ecosystem: "github-actions" # Keeps the workflow's action pins current
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
 

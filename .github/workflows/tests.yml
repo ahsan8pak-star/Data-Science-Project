@@ -1,0 +1,84 @@
+# CI for the repository suite: tests/ plus the cs1op coursework tests named
+# in pyproject.toml's testpaths.
+#
+# The matrix mirrors the two pinned interpreters from AGENTS.md rather than
+# tracking "latest" of anything: Windows runs the .venv-win arm (Python 3.14,
+# requirements/requirements.txt) and Ubuntu runs the .venv-wsl arm (Python
+# 3.12, requirements/requirements-wsl.txt with the PyTorch CPU index that pin
+# was recorded from). Both legs call scripts/test_report.py, so the job log
+# and a local run print the same verdict, skip reasons and failing lines.
+#
+# Remote note: pushes from the working copy go to the Data-Science-Backup
+# repository, so Actions has to be enabled there for this workflow to fire;
+# a push to the Project mirror runs the same file there.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            python: "3.14"
+            requirements: requirements/requirements.txt
+            torch_index: ""
+          - os: ubuntu-latest
+            python: "3.12"
+            requirements: requirements/requirements-wsl.txt
+            # The wsl pin is torch==2.14.1+cpu, a local version label that
+            # only exists on PyTorch's own CPU index.
+            torch_index: --extra-index-url=https://download.pytorch.org/whl/cpu
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.requirements }}
+
+      - name: System libraries for psycopg2 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpq-dev
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ${{ matrix.torch_index }} -r ${{ matrix.requirements }}
+
+      - name: Run the suite through the report runner
+        run: python scripts/test_report.py
+
+      # The report is appended to the job summary whether the run passed or
+      # failed, so the verdict, skips and failing lines are readable without
+      # opening the log.
+      - name: Publish the report to the job summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f test_report.md ]; then
+            cat test_report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload report artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            test_report.md
+            test_report.xml
+          if-no-files-found: ignore
