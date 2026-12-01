@@ -17,6 +17,9 @@ pytest:
   timeout: 45 minutes
   variables:
     PIP_CACHE_DIR: "$CI_PROJECT_DIR/.pip-cache"
+    # Full history: the progression and commit-scope guards read the log
+    # back to the enforcement boundary, which a shallow clone lacks.
+    GIT_DEPTH: "0"
   cache:
     key: pip-wsl
     paths:
@@ -29,6 +32,9 @@ pytest:
     # exists on PyTorch's own CPU index.
     - python -m pip install --extra-index-url=https://download.pytorch.org/whl/cpu -r requirements/requirements-wsl.txt
   script:
+    # A clone carries no empty directory and no ignored fixture; recreate
+    # them first so the structure guards see the layout they expect.
+    - python scripts/restore_clone_content.py
     - python scripts/test_report.py
   artifacts:
     when: always
