@@ -129,10 +129,16 @@ CS2DA week9's lecture carries pptx/ for that week's slide deck, and CS2PP
 week9's lecture carries requirements/ for that week's pip install - both are
 the owner's deliberate additions, recorded here on the same principle rather
 than letting an unrecorded folder fail the build.
+
+CS2PP week10's lecture carries requirements/, static/ and templates/ for that
+week's flask exercise: static/ and templates/ are flask's own layout and hold
+only gitignored HTML, so requirements/ is the sole committable member of the
+three.
 """
 EXTRA_TYPE_FOLDERS = {("cs1ip", "week7", "lecture"): {"txt"},
     ("cs2pp", "week5", "lecture"): {"data", "html", "images"},
     ("cs2pp", "week5", "practical"): {"data"},
+    ("cs2pp", "week10", "lecture"): {"requirements", "static", "templates"},
                       ("cs1ip", "week3", "lecture"): {"week_03_lecture_code"},
                       ("cs2pp", "week1", "practical"): {"images"},
                       ("cs2pp", "week4", "practical"): {"txt"},
