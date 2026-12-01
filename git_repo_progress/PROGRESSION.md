@@ -933,6 +933,7 @@ The session log is split into monthly files under `git_repo_progress/2026/`
 to keep each file readable (one month per file, newest first within each).
 Append-only (project rule 13); contributors: A.I.M, om001219, thenameisAiman.
 
+- [2026-12_SESSIONS.md](2026/2026-12_SESSIONS.md) — December 2026
 - [2026-11_SESSIONS.md](2026/2026-11_SESSIONS.md) — November 2026
 - [2026-10_SESSIONS.md](2026/2026-10_SESSIONS.md) — October 2026
 - [2026-09_SESSIONS.md](2026/2026-09_SESSIONS.md) — September 2026
