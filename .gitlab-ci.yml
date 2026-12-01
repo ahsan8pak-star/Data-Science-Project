@@ -1,0 +1,43 @@
+# CI for the repository suite on the GitLab mirrors, mirroring the Ubuntu
+# leg of .github/workflows/tests.yml: the same Linux interpreter arm as the
+# pinned .venv-wsl (Python 3.12), the same WSL pin set, and the same
+# scripts/test_report.py runner so the verdict, skip reasons and failing
+# lines read identically in both pipelines.
+#
+# The job exits with pytest's own code through the runner, so a red suite
+# fails the pipeline; the Markdown report and the JUnit XML are published
+# either way (the JUnit file feeds GitLab's test widget).
+
+stages:
+  - test
+
+pytest:
+  stage: test
+  image: python:3.12
+  timeout: 45 minutes
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.pip-cache"
+  cache:
+    key: pip-wsl
+    paths:
+      - .pip-cache
+  before_script:
+    # psycopg2 builds from source on Linux and needs pg_config.
+    - apt-get update && apt-get install -y --no-install-recommends libpq-dev
+    - python -m pip install --upgrade pip
+    # The wsl pin is torch==2.14.1+cpu, a local version label that only
+    # exists on PyTorch's own CPU index.
+    - python -m pip install --extra-index-url=https://download.pytorch.org/whl/cpu -r requirements/requirements-wsl.txt
+  script:
+    - python scripts/test_report.py
+  artifacts:
+    when: always
+    paths:
+      - test_report.md
+      - test_report.xml
+    reports:
+      junit: test_report.xml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
