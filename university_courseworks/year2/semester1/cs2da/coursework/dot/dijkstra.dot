@@ -1,0 +1,18 @@
+digraph DijkstraIllustration {
+    rankdir = TB;
+    node [shape = circle, fontname = "Helvetica"];
+    edge [fontname = "Helvetica"];
+
+    A [label = "A"];
+    B [label = "B"];
+    C [label = "C"];
+    D [label = "D"];
+    E [label = "E"];
+    F [label = "F"];
+
+    A -> B [label = "15"];
+    B -> C [label = "46"];
+    A -> D [label = "9"];
+    A -> F [label = "10"];
+    F -> E [label = "26"];
+}

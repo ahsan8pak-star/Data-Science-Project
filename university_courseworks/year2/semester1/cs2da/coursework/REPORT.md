@@ -124,6 +124,8 @@ Illustration from `A` (shortest distance, personalised network), step by step:
 
 Final shortest distances from `A`: `B = 15`, `C = 61`, `D = 9`, `E = 36`, `F = 10`.
 
+An illustration of these shortest paths is available at `coursework/images/dijkstra_illustration.svg`.
+
 ---
 
 ## 6. Presentation
