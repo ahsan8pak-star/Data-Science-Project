@@ -1473,9 +1473,11 @@ class TestPytestSkipSitesAreRegistered:
             "owner (commit e728116) because its Java content could not run",
         ),
         "tests/test_university_courseworks/test_structure.py": (
-            1,
+            2,
             "settings.json intentionally removed by the owner "
-            "(commit e728116) because its Java content could not run",
+            "(commit e728116) because its Java content could not run; plus "
+            "the modules-folder emptiness check, which skips under CI where "
+            "the gitignored year briefings cannot be present",
         ),
         "tests/test_scripts/test_repo_doc_numbers.py": (
             5,
