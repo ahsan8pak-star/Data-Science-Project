@@ -45,6 +45,10 @@ htmlcov/
 .cache
 nosetests.xml
 coverage.xml
+# Written by scripts/test_report.py on every run; the repo-hygiene guard
+# keeps untracked output out of the working tree, so the artefacts stay local.
+test_report.md
+test_report.xml
 *.cover
 *.py.cover
 .hypothesis/
