@@ -412,7 +412,7 @@ Folders are listed first (alphabetically), then root-level files (alphabetically
 ```text
 Data-Science-Project/
 │
-├── .github/                                # Dependabot configuration
+├── .github/                                # Dependabot configuration and the CI test workflow
 ├── .opencode/                              # OpenCode CLI settings for this project (pins /bin/bash for WSL launches; overrides global PowerShell default)
 ├── .vscode/                                # IDE local runtime environment configuration
 ├── agentic_models/                         # Free-tier model rotation: what to read before switching models
