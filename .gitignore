@@ -339,3 +339,16 @@ cmake-build-release/
 # __init__.py stay tracked so the import path is not broken.
 /python/sandbox/aim.py
 
+# The sort coursework's three input fixtures are read by the test suite, so
+# they ship despite the blanket [Dd]ata/ and *.txt rules above. The CSV beside
+# them is generated and stays ignored: it is registered as deliberately
+# untracked, and a careless `git add .` must not be able to break that.
+!university_courseworks/year1/semester1/cs1ip/coursework2/data/
+!university_courseworks/year1/semester1/cs1ip/coursework2/data/sort10.txt
+!university_courseworks/year1/semester1/cs1ip/coursework2/data/sort100.txt
+!university_courseworks/year1/semester1/cs1ip/coursework2/data/sort10000.txt
+university_courseworks/year1/semester1/cs1ip/coursework2/data/sort_comparison.csv
+
+# doors.txt is the shipped door-template list the cs1op coursework tests read.
+!university_courseworks/year1/semester2/cs1op/coursework/python/resources/doors.txt
+
