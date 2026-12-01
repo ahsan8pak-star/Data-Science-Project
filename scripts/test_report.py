@@ -243,9 +243,11 @@ def read_junit(junit_path, stdout, stages):
             reason = (skipped_el.get("message") or "").strip()
             skip_rows.append({"id": identity, "reason": reason})
 
-    # The -ra short summary carries the skip reason in a fuller form than
-    # the XML attribute for several marker styles, so it is used to fill
-    # the rows whose reason came back empty.
+    """
+    The -ra short summary carries the skip reason in a fuller form than
+    the XML attribute for several marker styles, so it is used to fill
+    the rows whose reason came back empty.
+    """
     for row in skip_rows:
         if not row["reason"]:
             row["reason"] = _ra_reason_for(stdout, row["id"]) or "(no reason given)"
@@ -390,9 +392,11 @@ def render_markdown(run, summary, problem, stages, command_label):
     for index, stage in enumerate(stages, 1):
         lines.append(f"{index}. {stage}")
 
-    # A failing run keeps the tail of pytest's own output: in CI that is
-    # the difference between a red job that explains itself and one that
-    # needs a re-run with flags.
+    """
+    A failing run keeps the tail of pytest's own output: in CI that is
+    the difference between a red job that explains itself and one that
+    needs a re-run with flags.
+    """
     if run["stdout"] and run["returncode"] not in (0, None):
         lines += ["", "## pytest output (tail)", "", "```"]
         lines += _tail(run["stdout"])
