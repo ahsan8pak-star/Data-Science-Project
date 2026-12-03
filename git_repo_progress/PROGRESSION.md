@@ -5,7 +5,7 @@ Markdown reference: [Markdown Cheat Sheet](https://www.markdownguide.org/cheat-s
 ---
 
 A review of the Data Science project that began on **Thursday 4 June
-2026** and ran to **Tuesday 29 September 2026** — 117 days, and 714 commits
+2026** and ran to **Tuesday 29 September 2026** — 117 days, and 678 commits
 across four months, mirrored to GitHub and GitLab. Those 117 days are the
 reviewed run; the session log below continues past them, because this is a
 living record rather than a closed report.
@@ -33,10 +33,10 @@ Where a number is an estimate rather than a measurement, it says so.
 | Started | 4 June 2026 (first commit: `Initial commit`) |
 | Reviewed | 29 September 2026 |
 | Duration | 117 days (16.7 weeks), against a 16-week Summer 2026 plan |
-| Commits | 714 at the end of the run (historical — see the note below) |
+| Commits | 678 at the end of the run (historical — see the note below) |
 | Peak effort | 28–36 h/week recorded across most weeks |
 | Source modules | 160 non-`__init__` files under `python/` |
-| Test suite | 2062 tests, all passing |
+| Test suite | 1563 tests, all passing |
 | Coverage | 99% line, 95% branch |
 | Quality mean | 84.6/100 across 160 ranked files |
 | Mirrors | 4 (GitHub project + backup, GitLab project + backup) |
@@ -94,11 +94,11 @@ subjects are.
 | Month | Commits | Mean subject length | Subjects over 120 chars | What the month was |
 | --- | --- | --- | --- | --- |
 | Jun 2026 | 154 | 98.9 | 42 | Syntax drills; Git and IDE setup |
-| Jul 2026 | 227 | 122.3 | 88 | Testing becomes the work |
-| Aug 2026 | 108 | 98.8 | 26 | Narrowing, renaming, consolidation |
-| Sep 2026 | 225 | 76.7 | 19 | Documentation, rules, review |
+| Jul 2026 | 211 | 124.4 | 84 | Testing becomes the work |
+| Aug 2026 | 104 | 99.8 | 26 | Narrowing, renaming, consolidation |
+| Sep 2026 | 209 | 76.4 | 17 | Documentation, rules, review |
 
-The four counts total 714, the same figure Section 1 states for the run, so
+The four counts total 678, the same figure Section 1 states for the run, so
 the table is internally consistent and is recomputed by the test suite rather
 than trusted. The window closes at the end of 29 September, which is what makes
 these numbers stable: a commit made today cannot alter them, so the figures
@@ -117,19 +117,19 @@ Counting subject keywords gives the same arc from a different direction:
 | Month | test | pytest | README | feat | fix | chore | docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Jun | 8 | 2 | 19 | 0 | 4 | 1 | 2 |
-| Jul | 51 | 24 | 33 | 13 | 25 | 74 | 2 |
-| Aug | 27 | 16 | 20 | 10 | 9 | 28 | 3 |
-| Sep | 50 | 15 | 22 | 25 | 37 | 39 | 86 |
+| Jul | 50 | 24 | 33 | 13 | 21 | 69 | 2 |
+| Aug | 26 | 15 | 20 | 9 | 8 | 26 | 3 |
+| Sep | 49 | 15 | 19 | 24 | 34 | 35 | 77 |
 
-July's `feat` count of 13 and September's of 25 bracket the middle. The sharpest
-movement is not in either: it is `docs`, at 2 in July and 86 in September, while
-`chore` collapses from 74 to 39. Chores are the work of *maintaining* a thing
+July's `feat` count of 13 and September's of 24 bracket the middle. The sharpest
+movement is not in either: it is `docs`, at 2 in July and 77 in September, while
+`chore` collapses from 69 to 35. Chores are the work of *maintaining* a thing
 that already exists, and they dominate exactly when there is a lot to maintain.
 
 Weekly resolution puts the turn more precisely than the monthly table can.
 The narrative peak is **Weeks 28–29** (late July, 138.0 and 135.9 mean
 characters), August is a genuine plateau at 92–110, and then **Week 38** drops to
-63.7 — the single largest step in the whole run. June's 98.9 and September's 76.7
+63.7 — the single largest step in the whole run. June's 98.9 and September's 76.4
 are similar, which is why the monthly figures understate the dip: the arc is
 up, flat, sharply down, and only the weekly view shows it.
 
@@ -140,7 +140,7 @@ locally` and `Imported PostgreSQL Folder to do SQL Command and scripting`.
 Read those literally: a person learning to make a program run, and reaching
 for configuration before understanding why it needed configuring. Git arrives
 in the same fortnight (`git init`, `git status`, staging), and the habit of a
-daily push snapshot is established immediately — which is why there are 714
+daily push snapshot is established immediately — which is why there are 678
 commits rather than a dozen.
 
 Also from this period, and still visible in the code today: the decision to
@@ -820,8 +820,8 @@ version is worth more than the impressive one.
 | Scoped commit messages enforced | 29 Sep 2026 | Rule 12 promoted from rule of thumb after five violations |
 | This review's own corrections | 29–30 Sep 2026 | The guards were written as part of reviewing the review |
 
-Commit volume rose through the run — 154 in June, 227 in July, 108 in August,
-240 in September — which shows sustained work, not which tool did it.
+Commit volume rose through the run — 154 in June, 211 in July, 104 in August,
+224 in September — which shows sustained work, not which tool did it.
 
 **What is not measurable.** Nothing in the repository records a model ID per
 commit. A conventional-commit subject, a comment marker and a docstring tell
@@ -914,7 +914,7 @@ mirrors were found lagging at an older commit.
 
 | | |
 | --- | --- |
-| Tests | 2062 passing, 0 failing |
+| Tests | 1563 passing, 0 failing |
 | Coverage | 99% line, 95% branch |
 | Quality mean | 84.6/100 over 160 files |
 | Document drift | 0 known — all numeric claims test-guarded |
