@@ -253,67 +253,6 @@ All python files have been made into their respective folders from each programm
 
 ---
 
-# University Courseworks
-
-This is where university modules and its coursework goes under for the application of Python (*Read Above for more information about its topic usage*)
-
----
-
-## CS1IP
-
-Imperative Programming: first started as `Java` and then translated to `python` for ease.
-
----
-
-**Coursework 1 -> 1st half of Semester 1 at Year 1**
-
-| File Name      | Topics Covered                                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Average Grades | **`Python Fundamental Topics` -> `Imperative Programming` -> `Lists & Matrices`, `Loops & State Control`, `Conditions & Control Flow`, `Functions` and `Main`** |
-| Hello          | **`Python Fundamental Topics` -> `Imperative Programming` -> `Environment & Execution`**                                                                                |
-| Ice Cream      | **`Python Fundamental Topics` -> `Imperative Programming` -> `Conditions & Control Flow`, `Loops & State Control` and `Exceptions`**                                |
-| Seven Segment  | **`Python Fundamental Topics` -> `Imperative Programming` -> `Lists & Matrices`, `Loops & State Control`, `Conditions & Control Flow`, `Functions` and `Main`** |
-| Volume         | **`Python Fundamental Topics` -> `Imperative Programming` -> `Functions`, `Modules` and `Arithmetic & Maths Operations`**                                           |
-
----
-
-**Coursework 2 -> 2nd half of Semester 1 at Year 1**
-
-| File Name       | Topics Covered                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sort Comparison | **`Python Fundamental Topics` -> `Imperative Programming` -> `Lists & Matrices`, `Loops & State Control`, `Conditions & Control Flow`, `Functions`, `Modules` and `Main`** |
-
----
-
-## CS1OP
-
-Object - Oriented Programming: first started as `Java` and then translated to `python` for ease despite the complexity.
-
----
-
-**Project -> Semester 2 at Year 1**
-
-| File Name | Topics Covered |
-| --- | --- |
-| Space Mission | **`Python Fundamental Topics` -> `Object-Oriented Programming` -> `Classes`, `Constructors`, `Inheritance`, `Abstract Classes`, `Polymorphism`, `Singleton`, `Factory` and `Observer`; `Swing GUI`, `Event Handling` and `File I/O`** |
-
----
-
-## CS2PP
-
-Dedicated for python and its third libraries to be assessed
-
----
-
-**Coursework 1 -> Semester 1 at Year 2**
-
-| File Name | Topics Covered |
-| --- | --- |
-| Network Analysis | **`Python Fundamental Topics` -> `Imperative Programming` -> `Functions`, `Lists & Matrices`, `Tuples & Dictionaries`, `Loops & State Control`, `Exceptions`, `Modules`, `CSV File I/O` and `Graph Theory`** |
-| Car Tournament | **`Python Fundamental Topics` -> `Object-Oriented Programming` -> `Classes`, `Constructors`, `Methods` and `Operator Overloading`; `JSON & CSV File I/O`, `Greedy Algorithms` and `Dynamic Programming`** |
-
----
-
 ## Advanced Projects
 
 This is for extensive and multi-level applications such as machine learning and specific topics dedicated for data science.
@@ -478,65 +417,7 @@ Data-Science-Project/
 │   ├── test_functional_programming/        # Deterministic, side-effect-free data transformations
 │   ├── test_imperative_programming/        # Procedural state changes, conditional loops and user I/O logic
 │   ├── test_object_oriented_programming/   # Object lifecycles, attribute states and mocked dependencies
-│   ├── test_scripts/                       # Repo hygiene, ranking arithmetic, doc figures and rotation guards
-│   └── test_university_courseworks/        # Coursework behaviour plus the lecture/practical layout guards
-│
-├── university_courseworks/                 # Module briefings and transposed coursework
-│   ├── university_modules/                 # Rolling three-year module reference (UNIVERSITY_MODULES.md)
-│   │
-│   ├── year1/                              # CS1 briefings (AC, CA, DB, IP, MA, OP)
-│   │   ├── modules/                        # Year 1 module briefings and the January 2026 briefing pack
-│   │   │
-│   │   ├── semester1/
-│   │   │   └── cs1ip/                      # Java lectures with Python translations for syntax comparison
-│   │   │       ├── coursework1             # hello, ice_cream, volume, seven_segment, average_grades
-│   │   │       │   ├── java/               # Java sources and the IDE settings.json
-│   │   │       │   └── python/             # Python translations of the Java submissions
-│   │   │       │
-│   │   │       ├── coursework2/            # sort_comparison with partial and full dataset exports
-│   │   │       │   ├── data/               # Deck fixtures: sort10, sort100, sort10000 and the results CSV
-│   │   │       │   ├── java/               # Java twin of the comparison script
-│   │   │       │   └── python/             # Python translation of the comparison script
-│   │   │       │
-│   │   │       └── week1/ ... week12/      # Weekly lecture and practical material, one folder per week
-│   │   │           ├── lecture/            # Lecture-source material for the week
-│   │   │           │   ├── java/           # Java lecture sources (primary)
-│   │   │           │   ├── pdf/            # Lecture slides and worked-example PDFs
-│   │   │           │   └── python/         # Python translations for syntax comparison
-│   │   │           │
-│   │   │           └── practical           # Practical material for the week
-│   │   │               ├── java/           # Java practical sources (primary)
-│   │   │               ├── pdf/            # Practical briefs and solution PDFs
-│   │   │               └── python/         # Python translations of the practical submissions
-│   │   │
-│   │   └── semester2/
-│   │       ├── cs1db/                      # Databases module: sql/ and data/ beneath each week
-│   │       └── cs1op/                      # Java lectures with Python translations; game coursework
-│   │           ├── coursework/             # Space Mission game: java/ (30 classes) and python/ (31 files) plus pdf/
-│   │           │   ├── java/               # Java game sources, gradle build, resources and JUnit tests
-│   │           │   ├── python/             # Python translation of the game, resources and pytest suite
-│   │           │   └── pdf/                # Coursework brief and report
-│   │           └── week1/ ... week11/      # Weekly lecture and practical material, one folder per week
-│   │               ├── lecture/            # Lecture-source material for the week
-│   │               │   ├── java/           # Java lecture sources (primary)
-│   │               │   ├── pptx/           # Lecture slides
-│   │               │   └── python/         # Python translations for syntax comparison
-│   │               └── practical           # Practical material for the week
-│   │                   ├── java/           # Java practical sources (primary)
-│   │                   ├── pdf/            # Practical briefs and solution PDFs
-│   │                   └── python/         # Python translations of the practical submissions
-│   │
-│   ├── year2/                              # CS2 briefings (DA, AI, ON, PP, SD, SE)
-│   │   ├── modules/                        # Year 2 module briefings, semester plans and the CS2PP roadmap
-│   │   │
-│   │   ├── semester1/
-│   │   │   ├── cs2da/                      # Data analytics: java/ and python/ per week, Python translated from Java
-│   │   │   └── cs2pp/                      # Python programming: lecture/ and practical/, notebooks in jupyter/
-│   │   │
-│   │   └── semester2/                      # Semester 2 planned, not yet populated
-│   │
-│   └── year3/                              # CS3 briefings (not shown yet)
-│       └── modules                         # Year 3 module briefings
+│   └── test_scripts/                       # Repo hygiene, ranking arithmetic, doc figures and rotation guards
 │
 ├── .gitattributes                          # LF line-ending pin (* text=auto eol=lf) and binary-file markers
 ├── .gitignore                              # Ignore rules: venvs, caches, artefacts, credentials (see below)
@@ -547,22 +428,6 @@ Data-Science-Project/
 └── README.md                               # Tasks & Projects, Project Architecture, and References
 ```
 
-The `university_courseworks/` weeks share one convention, stated once rather than
-repeated for all: each `weekN/` folder holds a `lecture/` and a
-`practical/` half, and each half holds type folders that vary by module.
-`cs1db/` carries `sql/` and `data/`, `cs1op/` and `cs1ip/` carry `java/`,
-and `cs2pp/` adds a `jupyter/` folder for notebook practicals. `cs2da/`
-splits by language without a lecture/practical level. In year 1 (`cs1ip/`),
-year 2 (`cs2da/`) and the year 1 semester 2 OOP module (`cs1op/`), the
-`java/` folder holds the primary lecture material and `python/` holds
-line-by-line translations for syntax comparison; the remaining modules
-carry both languages as parallel peer submissions. Each half may also carry a
-`solution/` subfolder that holds the week's answer material, kept apart from
-the teaching material beside it; it is optional rather than required - like an
-empty `pdf/` half for CS1OP - because git cannot commit an empty folder, and a
-solution that has not been written yet is legitimately empty. The exact shape is
-asserted by `tests/test_university_courseworks/test_structure.py`, so the
-tree above cannot drift from the folders on disk without the suite failing.
 Architecture comments state each entry's purpose or meaning first; a framework
 is named only where it explains that purpose. Generated and vendored paths
 (`.git`, `.venv`, `.venv-win`, `.venv-wsl`, `.pytest_cache`, `__pycache__`,
@@ -630,7 +495,7 @@ tracked and states part of the project's structure, rules or progress:
 - [10]: Maths & Fintech: Geometry, trigonometry, interest/debt calculators, and a TUI banking application.
 - [11]: Syntax Utilities: Standalone scripts covering File I/O, timers, factorials, ciphers, and walrus operators.
 - [12]: OOP Models (`syntax_fundamentals/`): Domain models including `car.py`, `person.py`, `point.py`, and `dice.py` with custom TUI graphics.
-- [13]: University Courseworks: Translated CS1IP coursework including `Average Grades`, `Seven Segment`, and `Volume` logic.
+- [13]: University Courseworks: translated CS1IP coursework (`Average Grades`, `Seven Segment`, `Volume`) - now held in the private coursework repository, not here.
 - [14]: Machine Learning: Recommendation models for Music and Video Games using `.csv`, `.dot`, and `.joblib` assets.
 - [15]: Excel Automation: Scripting (`transactions.py`) for processing Excel sheets and generating bar chart outputs.
 - [16]: Multi-Language Layer: Raw CSV data pipelines and PostgreSQL database schemas.
@@ -640,7 +505,7 @@ tracked and states part of the project's structure, rules or progress:
 - [20]: Legal Terms: Standard permissions, copyright notices, and liability limits under open-source licensing.
 - [21]: Roadmap Guides: Data Science and Python learning-path references (`.pdf` / `.txt`) under `roadmap/`, guiding the study phases.
 - [22]: Advanced Projects: ML experiments (`Machine Learning/`), media-playback interfaces (`Music Player/`), and Excel automation (`Transactions/`).
-- [23]: Courseworks Archive: Year 1–3 module briefings and the Java-to-Python CS1IP transposition pairs under `University Courseworks/`.
+- [23]: Courseworks Archive: Year 1–3 module briefings and the Java-to-Python CS1IP transposition pairs - moved to the private coursework repository on 2 December 2026.
 - [24]: Dependencies: Tiered environment catalogue (`requirements/DEPENDENCIES.md`) splitting cross-platform All-Rounder libraries (`requirements.in`/`requirements.txt`) from Windows Dev Kits (`requirements-win_dev.in`/`requirements-win_dev.txt`).
 
 ---
