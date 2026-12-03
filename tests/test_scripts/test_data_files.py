@@ -211,31 +211,6 @@ class TestRepoLevelDataFiles:
         entries = [line for line in lines if line and not line.startswith("#")]
         assert entries, f"{name} lists no packages"
 
-    def test_coursework_settings_json_parses(self):
-        path = (
-            REPO_ROOT / "university_courseworks" / "year1" / "semester1"
-            / "cs1ip" / "coursework1" / "java" / "settings.json"
-        )
-        # settings.json was removed by the owner (commit e728116) because
-        # its Java content could not run; treat its absence as intentional.
-        if not path.is_file():
-            pytest.skip("coursework1/java/settings.json intentionally removed")
-        json.loads(path.read_text(encoding="utf-8"))
-
-    def test_sort_comparison_csv_is_rectangular(self):
-        path = (
-            REPO_ROOT / "university_courseworks" / "year1" / "semester1" / "cs1ip"
-            / "coursework2" / "data" / "sort_comparison.csv"
-        )
-        if not path.is_file():
-            pytest.skip("sort_comparison.csv is not present")
-        rows = [r for r in csv.reader(io.StringIO(path.read_text(encoding="utf-8"))) if r]
-        assert len(rows) >= 2, "sort_comparison.csv needs a header and data"
-        widths = {len(r) for r in rows}
-        assert len(widths) == 1, (
-            f"sort_comparison.csv is ragged: row widths {sorted(widths)}"
-        )
-
 
 class TestDataFilesUseLfAndNoTrailingWhitespace:
     """
@@ -494,9 +469,17 @@ class TestCommentRunsUseHashOrTripleQuoteNotBoth:
     single hash comment followed by unrelated code is unaffected - the limit
     is on *consecutive* hash lines.
 
-    Rule 1 freezes the OOP lane and rule 8 marks the CS1IP coursework as
-    submitted work, so neither is restyled. Both are asserted below, because an
-    exemption that rots into a no-op is worse than no exemption at all.
+    Rule 1 freezes the OOP lane, so it is exempt, and that exemption is
+    asserted below - an exemption that rots into a no-op is worse than no
+    exemption at all.
+
+    [AI-authored fix, Dec 2026] The second group, the CS1IP coursework marked
+    as submitted work under rule 8, left with `university_courseworks/` when
+    that tree moved to a private repository on 2 December 2026. Its entry is
+    gone rather than kept: a path the repository no longer tracks cannot be
+    governed by this rule, and `test_the_exemption_list_names_real_files`
+    fails on any name that does not exist, which is how the stale entry was
+    caught.
     """
     EXEMPT = frozenset({
         "python/object_oriented_programming/fundamental_topics/decorator.py",
@@ -508,7 +491,6 @@ class TestCommentRunsUseHashOrTripleQuoteNotBoth:
         "abstract_classes.py",
         "python/object_oriented_programming/fundamental_topics/"
         "nested_classes.py",
-        "university_courseworks/year1/semester1/cs1ip/coursework2/python/sort_comparison.py",
     })
 
     @staticmethod
@@ -539,11 +521,12 @@ class TestCommentRunsUseHashOrTripleQuoteNotBoth:
         not a rule: it recorded the number without constraining anything, and
         the count stayed high for weeks because nothing failed.
 
-        The rule now applies repo-wide, as AGENTS.md states. Two groups are
-        exempt and named here rather than left implicit, because both are
-        protected by other rules and an unnamed exception is not an exception:
-          - the frozen OOP lane (rule 1), which must not be edited;
-          - the marked CS1IP coursework (rule 8), which is submitted work.
+        The rule now applies repo-wide, as AGENTS.md states. One group is
+        exempt and named here rather than left implicit, because it is
+        protected by another rule and an unnamed exception is not an
+        exception: the frozen OOP lane (rule 1), which must not be edited.
+        The marked CS1IP coursework (rule 8) used to be the second group and
+        left with `university_courseworks/` in December 2026.
         """
         offenders = {}
         for rel in self._tracked_files():
@@ -554,13 +537,12 @@ class TestCommentRunsUseHashOrTripleQuoteNotBoth:
             "a run of three or more hash comments must become a triple-quoted "
             "block; overlong runs at: "
             + repr(offenders)
-            + ". The frozen OOP lane and the marked coursework are exempt by "
-            "rule 1 and rule 8; nothing else is."
+            + ". The frozen OOP lane is exempt by rule 1; nothing else is."
         )
 
     @classmethod
     def _tracked_files(cls):
-        """Tracked .py files, minus the two groups the rules protect."""
+        """Tracked .py files, minus the group the rule protects."""
         listed = subprocess.run(
             ["git", "ls-files", "*.py"],
             cwd=REPO_ROOT, capture_output=True, text=True, check=True,

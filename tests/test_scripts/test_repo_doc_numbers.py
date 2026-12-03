@@ -129,36 +129,29 @@ def _fails_to_parse(path):
     return False
 
 
-COURSEWORK_TESTS = (
-    REPO_ROOT
-    / "university_courseworks"
-    / "year1"
-    / "semester2"
-    / "cs1op"
-    / "coursework"
-    / "python"
-    / "tests"
-)
-
-
 def _is_full_run(request):
     """
-    True when the current pytest session collected every tests/ subdirectory
-    and the assessed coursework package.
+    True when the current pytest session collected every tests/ subdirectory.
 
     A suite-size claim can only be checked against a whole-suite collection;
     a targeted run of one folder would collect a fraction of it. Rather than
     guess from argv (which a caller controls freely), this looks at what was
     actually collected and asks whether all the areas are present.
 
-    [AI] The coursework package was missing from the original version, which
-    only looked under `tests/`. That works on Windows and quietly breaks on
-    Linux: the coursework conftest sets `collect_ignore_glob` when tkinter is
-    absent, so those 174 cases are never collected, the session total drops,
-    and every "N tests are documented" guard fails on a platform that is not
-    the one the docs describe. The documented count is the canonical
-    full-collection count, so a run that cannot reach the whole collection is
-    not a run these claims can be checked against.
+    [AI] The first version only looked under `tests/`, which worked on Windows
+    and quietly broke on Linux, so it was widened to also require the assessed
+    coursework package: the coursework conftest sets `collect_ignore_glob` when
+    tkinter is absent, and without that second condition the Linux total
+    dropped while every "N tests are documented" guard failed on a platform
+    that is not the one the docs describe.
+
+    [AI-authored fix, Dec 2026] That coursework requirement is gone with the
+    coursework itself: `university_courseworks/` and its pytest suite moved to
+    a private repository in December 2026 and are no longer part of this
+    collection at all. Keeping the requirement would make every genuine
+    full-suite run look partial, so the count guards would skip forever -
+    a permanent silent no-op, which is the exact failure this function exists
+    to prevent. The condition is now the whole of `tests/` and nothing else.
     """
     areas = {
         p.name
@@ -166,21 +159,16 @@ def _is_full_run(request):
         if p.is_dir() and not p.name.startswith(("__", "."))
     }
     collected_areas = set()
-    coursework_collected = False
-    coursework_marker = COURSEWORK_TESTS.name
     for item in request.session.items:
         node = getattr(item, "path", None) or getattr(item, "fspath", None)
         if node is None:
             continue
-        raw = str(node)
-        if str(COURSEWORK_TESTS) in raw:
-            coursework_collected = True
-        parts = Path(raw).parts
+        parts = Path(str(node)).parts
         if "tests" in parts:
             index = parts.index("tests")
             if index + 1 < len(parts):
                 collected_areas.add(parts[index + 1])
-    return areas <= collected_areas and coursework_collected
+    return areas <= collected_areas
 
 
 class TestParadigmFileCounts:
@@ -478,19 +466,19 @@ class TestCommitMessagesCarryAScope:
              "revert")
 
     """
-    [AI-authored fix] 39ce732 ("docs: deliberately unscoped probe commit") is
+    [AI-authored fix] 7f09c9c ("docs: deliberately unscoped probe commit") is
     a deliberately unscoped commit, made on 29 Sep 2026 to prove this guard
     fails rather than passing vacuously. It sits *after* the rule was adopted,
     so the range check below would otherwise flag it forever.
 
-    12cc058 ("docs: unscoped bite check") is a second one, added on the
+    19a4fc0 ("docs: unscoped bite check") is a second one, added on the
     fix/commit-scope-probe-workaround branch to confirm the corrected
     boundary still catches a *new* unscoped commit. It did catch it. Both are
     permanent, and for the same reason.
 
-    Neither can simply be deleted. main is never force-pushed, so they are
-    permanent in the published history, and a branch that dropped one would
-    merge back into a main that still contains it - the guard would keep
+    Neither can simply be deleted. The published history is not rewritten as a
+    matter of routine, so they are permanent, and a branch that dropped one
+    would merge back into a main that still contains it - the guard would keep
     failing and the commit would still be in the log. The honest options are
     to rewrite main or to record the exception, and rule 12 says the former
     is forbidden here, so the exception is recorded instead.
@@ -501,36 +489,58 @@ class TestCommitMessagesCarryAScope:
     revert commits, so they leave no content behind - only a subject in the
     log, each carrying the [AI-authored fix] comment that explains why.
 
-    941de5d ("chore() place multi line comment above the actual comment")
-    is different in kind: not a test artefact but a real commit made by the
-    owner, whose scope is empty - `chore()` names no file, which is exactly
-    what rule 12 forbids. It is listed for the same mechanical reason as the
-    probes: main is never force-pushed, so the subject cannot be corrected
-    in place. It is called out separately here because unlike the probes it
-    was avoidable, and the next commit should carry a real file name.
+    044915f ("chore() place multi line comment aboce the actual comment for
+    consistency") is different in kind: not a test artefact but a real commit
+    made by the owner, whose scope is empty - `chore()` names no file, which
+    is exactly what rule 12 forbids. It is listed for the same mechanical
+    reason as the probes: the subject cannot be corrected in place without a
+    history rewrite. It is called out separately here because unlike the
+    probes it was avoidable, and the next commit should carry a real file
+    name.
 
-    c23c88d ("chore: reran cs2pp_cw1 via jupter lab") is listed the same way
-    for the same mechanical reason: an owner-automation commit, made on
-    07 November 2026 during the task 1.3-to-2.7 repair session, that landed
-    with an empty scope. The rerun pipeline wrote it, the subject carries no
-    file name, and it sits after the enforcement boundary, so the scope guard
-    fires on it; the subject cannot be corrected without a history rewrite,
-    which rule 12 forbids here, so it joins the probe list like its predecessor.
+    7660e63 ("style: normalise every file to two trailing newlines and guard
+    the docstring form") is the AI's own real commit landing with a type but
+    no scope, a violation of rule 12 that the guard caught after the fact. It
+    is recorded rather than silenced by moving the boundary, because a
+    suppression that hides an unfixed mistake is how the next one ships.
 
-    bc1c96d ("feat(cs2da)/coursework): rename to courework i.e., removing numerical one next to it and include extra features of lines of code across all files to update the first two tasks after confirmation with further explaination of the coursework details") is listed the same way for the same mechanical reason: an owner-automation commit made on 20 November 2026 whose subject carries a stray closing parenthesis before the colon, so it does not parse as "<type>(<file or folder>): <what changed>" and the scope guard fires on it. The rename pipeline wrote it and it sits after the enforcement boundary, so the subject cannot be corrected without a history rewrite, which rule 12 forbids here, so it joins the probe list like its predecessor.
+    dc75690 ("cs1ip weeks test suite + model/markdown updates") is the same
+    failure with neither a Conventional-Commit type nor a scope, so it trips
+    both this check and the non-standard-prefix check beside it. It was
+    committed on 14 October 2026 and reached `origin/main` before the guard
+    was next run; the work it carried was corrected the next day, the subject
+    could not be.
+
+    11cdc65 ("ci: remove OpenCode GitHub workflow files") and 70d3692 ("Add
+    OpenCode GitHub workflow automation") are a pair from 27 October 2026:
+    the first carries a type with no scope, the second no type at all. They
+    are listed on the same terms as the commits above.
+
+    bf58b21 ("chore(README) delete unecessary whitespace on line 516 on the
+    last comment of the project architecture") has a type
+    and a file name but no colon, so it does not parse as
+    "<type>(<file or folder>): <what changed>" and the scope guard fires on
+    it. It closes the list.
+
+    [AI-authored fix, Dec 2026] Three former entries - e728116 (the owner
+    removing coursework1/java/settings.json), c23c88d (rerunning cs2pp_cw1)
+    and bc1c96d (renaming a cs2da coursework folder) - are gone rather than
+    still listed, because they lived under `university_courseworks/` and were
+    purged from the public history in December 2026 when that tree moved to a
+    private repository. The remaining eight are the same subjects they always
+    were: the purge rewrote every commit, so each now carries the SHA it was
+    re-created with. `git log 103cbeb..HEAD` holds no offender outside this
+    list, which is the property this docstring claims.
     """
     PROBE_COMMITS = frozenset({
-        "39ce732",
-        "12cc058",
-        "941de5d",
-        "8e978d9",
-        "dc19dbe",
-        "67e42f0",
-        "e715060",
-        "6f56a74",
-        "e728116",
-        "c23c88d",
-        "bc1c96d",
+        "7f09c9c",
+        "19a4fc0",
+        "044915f",
+        "7660e63",
+        "dc75690",
+        "11cdc65",
+        "70d3692",
+        "bf58b21",
     })
 
     @staticmethod
@@ -546,8 +556,18 @@ class TestCommitMessagesCarryAScope:
           - a future unscoped commit fails, because it lands after this point;
           - the probes stay visible in the log and stay justified by a comment,
             rather than being quietly tolerated by a growing suppression list.
+
+        [AI-authored fix, Dec 2026] Repointed from de0e45f to 103cbeb when the
+        `university_courseworks/` history was purged on 2 December 2026. That
+        rewrite removed de0e45f itself from the published history, so an
+        unreachable boundary would have emptied the checked range and turned
+        this guard into a no-op that still reported green. 103cbeb
+        ("revert(NOTES.md): remove the bite-check line", 29 Sep 2026) is the
+        newest exception that survived the purge, and it is asserted to exist
+        by test_the_boundary_commit_exists below, which is what turns a
+        silently widened range into a failure.
         """
-        return "de0e45f"
+        return "103cbeb"
 
     def _scoped_commits(self):
         """
@@ -565,31 +585,38 @@ class TestCommitMessagesCarryAScope:
 
         PROBE_COMMITS go by name. The boundary alone used to handle them, but
         it cannot: an exception made *after* the boundary was set still falls
-        inside the enforced range, which is how 941de5d came to fail the guard
+        inside the enforced range, which is how 044915f came to fail the guard
         on the owner's own commit. The list is a real exemption list again, so
         each entry names a hash that is written down rather than a boundary
         that quietly stops covering new cases.
 
-        The five entries are not the same kind of thing, and the difference is
+        The eight entries are not the same kind of thing, and the difference is
         recorded rather than smoothed over:
-          - 39ce732 and 12cc058 were written by the AI on purpose, to prove
+          - 7f09c9c and 19a4fc0 were written by the AI on purpose, to prove
             the guard fires at all. They were never wrong to fix.
-          - 941de5d is the owner's own commit, with an empty `chore()` scope.
+          - 044915f is the owner's own commit, with an empty `chore()` scope.
             Avoidable, and the owner's to own.
-          - 8e978d9 is the AI's own real commit landing without a scope, a
-            violation of rule 12 that the guard caught after the fact. It is
-            already pushed to all four mirrors and `main` is never
-            force-pushed, so the subject cannot be rewritten. Recorded here
-            rather than silenced by moving the boundary, because a suppression
-            that hides an unfixed mistake is how the next one ships.
-          - dc19dbe is the same failure one commit later: "cs1ip weeks test
+          - 7660e63 is the AI's own real commit landing with a type but no
+            scope, a violation of rule 12 that the guard caught after the fact.
+            It is recorded here rather than silenced by moving the boundary,
+            because a suppression that hides an unfixed mistake is how the
+            next one ships.
+          - dc75690 is the same failure one step further: "cs1ip weeks test
             suite + model/markdown updates" was committed on 13 October 2026
             with neither a Conventional-Commit type nor a scope, so it trips
             both this check and the non-standard-prefix check beside it. It
-            reached `origin/main` before the guard was next run, and `main` is
-            never force-pushed, so it is recorded on the same terms as 8e978d9.
-            The work it carried was corrected on 14 October 2026; the subject
-            could not be.
+            reached `origin/main` before the guard was next run, so the subject
+            could not be rewritten. The work it carried was corrected on
+            14 October 2026; the subject could not be.
+          - 11cdc65, 70d3692 and bf58b21 are three subjects from 27 October
+            2026 that each miss the shape rule in a different way - no scope,
+            no type, and no colon after the scope - and are listed on the same
+            terms as the commits above.
+
+        The hashes are the post-purge identities of those subjects: the
+        December 2026 rewrite of the `university_courseworks/` history
+        re-created every commit after the boundary, so the list names what the
+        log now shows rather than what it showed before.
         """
         result = subprocess.run(
             ["git", "log", "--no-merges", "--format=%H %s",
@@ -978,10 +1005,20 @@ class TestProgressionDocClaims:
         the easiest to get wrong by hand, since it moves with every new commit
         to an old month only if the history is rewritten. Mean length is taken
         over the subject line alone, excluding the body.
+
+        [AI-authored fix, Dec 2026] The history *was* rewritten on 2 December
+        2026, when the assessed coursework's 36 commits left this repository
+        for the private one, so the pins moved with it: the same measurement
+        over the same window now returns 124.4 for July, 99.8 for August and
+        76.4 for September. June lost no commits and keeps 98.9. The pins are
+        values rather than a live recomputation because the arc itself is the
+        claim - a guard that recomputed would follow a rewritten history
+        silently, and the point of pinning is that a change to the figures has
+        to be a deliberate, reviewable edit here as well as in the document.
         """
         flat = self._flat()
-        for name, expected in (("Jun", "98.9"), ("Jul", "122.3"),
-                                ("Aug", "98.8"), ("Sep", "76.7")):
+        for name, expected in (("Jun", "98.9"), ("Jul", "124.4"),
+                                ("Aug", "99.8"), ("Sep", "76.4")):
             row = re.search(
                 rf"\| {name} 2026 \| \d+ \| {re.escape(expected)} \|",
                 flat,
@@ -1017,7 +1054,7 @@ class TestReadmeArchitectureTree:
     """
 
     SKIP_DIRS = {".git", ".venv-win", ".venv-wsl", ".pytest_cache", "__pycache__",
-                 ".coverage", "htmlcov", ".ipynb_checkpoints", "34001219_CS2PP_CW1"}
+                 ".coverage", "htmlcov", ".ipynb_checkpoints"}
 
     # The tree collapses the eleven CS1IP weeks into one "week1/ ... week12/"
     # line, so only the first of a collapsed range is checked for existence.
@@ -1433,13 +1470,20 @@ class TestPytestSkipSitesAreRegistered:
     [AI] A skip is the cheapest way to turn a red test green without fixing
     anything, and it costs nothing at the moment it is written - which makes it
     the failure mode most available to an assistant asked to make a suite pass.
-    Eight sites were audited on 4 October 2026. Five turned out to guard files
-    the repository tracks, so their absence was a defect rather than an
-    optional extra; those skips became hard assertions. The three that remain
-    are legitimate and are listed below, and this registry exists so that a
-    *fourth* one cannot be added quietly: introducing a skip now fails this
-    test, and adding a registry entry is a deliberate, reviewable act that has
-    to state why the condition is genuinely optional.
+    The audit of 4 October 2026 covered eight sites. Five turned out to guard
+    files the repository tracks, so their absence was a defect rather than an
+    optional extra; those skips became hard assertions. The rest are legitimate
+    and are listed below, and this registry exists so that a *further* one
+    cannot be added quietly: introducing a skip now fails this test, and
+    adding a registry entry is a deliberate, reviewable act that has to state
+    why the condition is genuinely optional.
+
+    [AI-authored fix, Dec 2026] Two entries left with the coursework. The
+    university suite moved to a private repository on 2 December 2026, so
+    `tests/test_university_courseworks/` no longer exists here, and the two
+    coursework cases in `test_data_files.py` - the settings.json parse and the
+    rectangular-CSV check - were dropped and moved with it. What remains is
+    the practice-file skip and this file's own gates.
 
     The two full-suite gates are worth keeping in mind. They make the suite-wide
     test-count claims meaningful only on a whole-suite collection, so a
@@ -1449,12 +1493,10 @@ class TestPytestSkipSitesAreRegistered:
     targeted run is not evidence that the doc figures agree.
     """
 
-    # The two files the remaining skips are for. Both must stay untracked for
-    # their skip to be correct; the check of that name is below.
+    # The one file a remaining skip is for. It must stay untracked for that
+    # skip to be correct; the check of that name is below.
     OPTIONAL_UNTRACKED_PATHS = (
         "python/sandbox/aim.py",
-        "university_courseworks/year1/semester1/cs1ip/coursework2/data/"
-        "sort_comparison.csv",
     )
 
     # path -> (count, why each site there is legitimate)
@@ -1464,20 +1506,6 @@ class TestPytestSkipSitesAreRegistered:
             "python/sandbox/aim.py is deliberately untracked (rule: the owner "
             "keeps practice code outside version control), so a fresh clone "
             "must not fail on it",
-        ),
-        "tests/test_scripts/test_data_files.py": (
-            2,
-            "coursework2/data/sort_comparison.csv is a generated results file "
-            "and is not tracked, so it is absent from a fresh clone; plus "
-            "coursework1/java/settings.json, intentionally removed by the "
-            "owner (commit e728116) because its Java content could not run",
-        ),
-        "tests/test_university_courseworks/test_structure.py": (
-            2,
-            "settings.json intentionally removed by the owner "
-            "(commit e728116) because its Java content could not run; plus "
-            "the modules-folder emptiness check, which skips under CI where "
-            "the gitignored year briefings cannot be present",
         ),
         "tests/test_scripts/test_repo_doc_numbers.py": (
             5,
@@ -1564,11 +1592,11 @@ class TestPytestSkipSitesAreRegistered:
 
     def test_deliberately_skipped_paths_are_genuinely_untracked(self):
         """
-        The invariant that makes the remaining two skips legitimate, stated as
-        a check rather than as prose.
+        The invariant that makes the remaining skip legitimate, stated as a
+        check rather than as prose.
 
-        Each of these two files is absent from a fresh clone, so skipping is
-        correct. The moment either is committed, the repository starts
+        The file named here is absent from a fresh clone, so skipping is
+        correct. The moment it is committed, the repository starts
         promising it and a missing copy becomes a defect - so the skip has to
         become a hard assertion at that point, and this test is what forces
         that decision rather than letting it be forgotten.
@@ -1577,8 +1605,14 @@ class TestPytestSkipSitesAreRegistered:
         filename and asked git whether it was tracked. It passed against a
         mutation that put a tracked file's name in a skip message, because it
         rebuilt the bare name as scripts/<name> and looked in the wrong place.
-        Naming the two optional paths outright is both simpler and checkable;
+        Naming the optional path outright is both simpler and checkable;
         inferring intent from a message string was never going to hold.
+
+        [AI-authored fix, Dec 2026] The second entry left with the coursework:
+        `university_courseworks/.../sort_comparison.csv` was the skip's reason
+        in `test_data_files.py`, and that check moved to the private
+        repository with the tree it reads, so only the practice file is left
+        to hold.
         """
         for rel in self.OPTIONAL_UNTRACKED_PATHS:
             tracked = subprocess.run(
