@@ -1,5 +1,9 @@
-# CI for the repository suite: tests/ plus the cs1op coursework tests named
-# in pyproject.toml's testpaths.
+# CI for the repository suite: everything under tests/.
+#
+# [AI-authored fix, Dec 2026] The header used to name the cs1op coursework
+# tests listed in pyproject.toml's testpaths; that suite moved to the private
+# coursework repository on 2 December 2026, so the testpaths entry and this
+# mention of it are both gone.
 #
 # The matrix mirrors the two pinned interpreters from AGENTS.md rather than
 # tracking "latest" of anything: Windows runs the .venv-win arm (Python 3.14,
