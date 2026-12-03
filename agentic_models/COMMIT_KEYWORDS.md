@@ -46,7 +46,7 @@ agentic model (and human contributor) picks the right one.
 | Form | Meaning | Example |
 | --- | --- | --- |
 | `file.ext` | Single file | `fix(generator.py): resolve import error` |
-| `folder/` | Whole folder | `docs(university_courseworks/year2/): add holiday tables` |
+| `folder/` | Whole folder | `docs(git_repo_progress/2026/): add holiday tables` |
 | `area` | Cross-cutting area | `chore(deps): bump numpy` |
 
 A commit with **no scope** is wrong even when the prefix is right.

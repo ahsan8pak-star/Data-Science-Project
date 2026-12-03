@@ -38,9 +38,9 @@ agent (or future human) working on this project should read this first.
   `CS2AI` Artificial Intelligence, `CS2ON` Operating Systems and Computer
   Networking, `CS2SD` Software Systems Design.
 - Full week-by-week plans and readiness gaps live in the standalone
-  `university_courseworks/year2/modules/YEAR2_SEMESTER1.md` and
-  `university_courseworks/year2/modules/YEAR2_SEMESTER2.md`; keep them in sync when the
-  module briefings or term dates change.
+  `YEAR2_SEMESTER1.md` and `YEAR2_SEMESTER2.md`, held in the private
+  coursework repository under `university_courseworks/year2/modules/`; keep
+  them in sync when the module briefings or term dates change.
 
 ## Career Direction
 
@@ -557,7 +557,6 @@ a paid route on agentic work.
 | Run one test file | `.venv-win/Scripts/python.exe -m pytest tests/test_imperative_programming/test_unit_and_format_converters.py` |
 | Coverage report (term + missing lines + branch) | `.venv-win/Scripts/python.exe -m pytest --cov --cov-report=term-missing` |
 | Coverage scope limited to `python/` | `.venv-win/Scripts/python.exe -m pytest --cov=python` |
-| Coverage for the assessed coursework under `university_courseworks/` | `.venv-win/Scripts/python.exe -m pytest --cov=university_courseworks` |
 | Clickable HTML coverage report | `.venv-win/Scripts/python.exe -m pytest --cov=python --cov-report=html` (writes to ignored `htmlcov/`) |
 | Interactive project tree + benchmark | `.venv-win/Scripts/python.exe scripts/execution_time.py` |
 | Project tree in non-interactive `--all` mode | `.venv-win/Scripts/python.exe scripts/execution_time.py --all` |
@@ -573,19 +572,20 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 2062 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 2062 passed |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1563 passed |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1563 passed |
 
-The documented suite size (2062) is the same on both platforms. Earlier Linux
-runs were smaller because twelve cases skipped for a platform limitation;
-those skips were removed at the root cause rather than tolerated. A minimal
-tkinter stub in `tests/test_university_courseworks/conftest.py` lets modules
-that import tkinter be imported on a machine without it (Debian and Ubuntu
-package it as `python3-tk`, not as a pip dependency), and `file_reader.py`
-and `generator.py` now resolve their data paths relative to the repository,
-so the cases that need them run on Linux too. The coursework package remains
-part of the full collection on both platforms, which is why the same total is
-now quoted for each.
+The documented suite size (1563) is the same on both platforms, verified by
+a full run on each on 3 December 2026. Earlier Linux runs were smaller
+because twelve cases skipped for a platform limitation; those skips were
+removed at the root cause rather than tolerated. A minimal tkinter stub used
+to let modules that import tkinter load on a machine without it (Debian and
+Ubuntu package it as `python3-tk`, not as a pip dependency), and
+`file_reader.py` and `generator.py` now resolve their data paths relative to
+the repository, so the cases that need them run on Linux too. That stub lived
+in the assessed coursework's own suite, which moved to the private coursework
+repository on 2 December 2026 with the rest of that tree, so the total now
+counts `tests/` alone on both platforms.
 
 If you rename or move either environment, rewrite the absolute shebangs in
 `.venv-wsl/bin/*` and the `VIRTUAL_ENV` lines in the activate scripts — a moved
@@ -646,8 +646,9 @@ script in it fails.
    `fix(login_status.py): catch the empty-answer IndexError`. The previous
    ring-fence on `python/` is lifted: those scripts are the owner's
    portfolio and practice material, **not** the assessed coursework, which
-   lives in `university_courseworks/` (for example the marked CS1IP scripts
-   are `university_courseworks/year1/semester1/cs1ip/coursework1/*.py`). Two
+   moved to the private coursework repository on 2 December 2026 (the marked
+   CS1IP scripts live there under
+   `university_courseworks/year1/semester1/cs1ip/coursework1/`). Two
    consequences still apply: never commit `.env` (rule 6), and never
    rewrite a script's *behaviour* just to tidy it, because documented
    defects are pinned by tests on purpose (rule 11).
@@ -709,7 +710,7 @@ script in it fails.
     linters and Semantic Release keep working; the parenthesised scope is what
     makes the history scannable in `git log --oneline`, where the subject is
     all you see. For a multi-file change, scope to the folder
-    (`docs(university_courseworks/year2/): add holiday weekly tables`) or name
+    (`docs(git_repo_progress/2026/): add the holiday weekly tables`) or name
     the principal file. A commit with no scope at all is wrong even when the
     prefix is right - this was violated five times in a row during the 29 Sep
     2026 session and had to be promoted from a "rule of thumb" to a numbered
@@ -756,11 +757,13 @@ script in it fails.
   evening left as rest, and Saturday/Sunday are
   a fixed **7:00 PM - 9:00 PM** review slot that is the same in semester and
   holidays - only holiday weekdays expand (to the 9:00 AM - 9:00 PM Times Off
-  window). Per-day tables live in `NOTES.md` and both
-  `YEAR2_SEMESTER*.md` files; those are the authority, not this summary.
+  window). Per-day tables live in `NOTES.md` and both `YEAR2_SEMESTER*.md`
+  files in the private coursework repository; those are the authority, not
+  this summary.
 - Each pass-through is logged as a dated row in `NOTES.md`'s maintenance log,
-  using the week frame of `university_courseworks/year2/`; the row states the
-  previous week(s) covered as of the logged day. The log records what was
+  using the week frame of the private repository's
+  `university_courseworks/year2/` tree; the row states the previous week(s)
+  covered as of the logged day. The log records what was
   done, not a quota - a Tuesday logged with only its morning block is a
   legitimate partial, and a rest evening is not a missed session.
 - `postgresql/` will gain **experimental folders during term**; they are
@@ -804,7 +807,7 @@ structured history and keep the log scannable:
   `test(test_ranking_docs.py): guard heading drift`,
   `docs(FILE_SCORES.md): align headings with table finals`. For a change
   spanning many files, scope to the folder or area instead
-  (`docs(university_courseworks/year2/): add holiday weekly tables`) or, if
+  (`docs(git_repo_progress/2026/): add the holiday weekly tables`) or, if
   that still reads badly, name the principal file. A commit with no scope at
   all is wrong even when the prefix is right. This keeps the type
   machine-readable for linters and Semantic Release while keeping the subject
@@ -995,7 +998,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 2062 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1563 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The
@@ -1107,13 +1110,13 @@ OpenCode for terminal work, and the twelve-model free rotation. Its numeric
 claims are test-guarded by `tests/test_scripts/test_repo_doc_numbers.py`, so a
 stale figure there fails the suite like any other.
 
-External study/project resources tracked in `NOTES.md`, plus the local module
-briefing documents under `university_courseworks/` (tracked in git; the
-accompanying `.pdf` / `.txt` copies are local-only).
-`university_courseworks/university_modules/UNIVERSITY_MODULES.md`
-is the rolling three-year reference (2025/26-2027/28) with academic dates,
+External study/project resources tracked in `NOTES.md`. The local module
+briefing documents, and the rolling three-year reference
+`university_modules/UNIVERSITY_MODULES.md` (2025/26-2027/28: academic dates,
 module semester splits, briefing instructions/objectives and the official
-University of Reading module-catalogue links for every module.
+University of Reading module-catalogue links for every module), moved with
+the assessed coursework to the private coursework repository on 2 December
+2026.
 
 ### Codedex Projects
 
@@ -1149,44 +1152,31 @@ University of Reading module-catalogue links for every module.
 | Applied ML Algorithms | Supervised/unsupervised ML frameworks | <https://www.projectpro.io/projects/data-science-projects/machine-learning-projects-in-python> |
 | Neural Networks Projects | Deep learning production systems | <https://www.projectpro.io/projects/data-science-projects/deep-learning-projects> |
 
-### University Module Briefings (local, non-code)
+### University Module Briefings (private repository)
 
-| Module | Purpose | File |
-| --- | --- | --- |
-| CS1AC | Applications of Computer Science (Year 1) | `university_courseworks/year1/modules/CS1AC~0022~20256.html` |
-| CS1CA | Computer Systems Architecture (Year 1) | `university_courseworks/year1/modules/CS1CA~0022~20256.html` |
-| CS1DB | Databases - group assessment (Year 1) | `university_courseworks/year1/modules/CS1DB~0022~20256.html` |
-| CS1IP | Imperative Programming (Year 1) | `university_courseworks/year1/modules/CS1IP~0022~20256.html` |
-| CS1MA | Mathematics and Computation (Year 1) | `university_courseworks/year1/modules/CS1MA~0022~20256.html` |
-| CS1OP | Object-Oriented Programming (Year 1) | `university_courseworks/year1/modules/CS1OP~0022~20256.html` |
-| CS2DA | Data Analytics (Year 2) | `university_courseworks/year2/modules/CS2DA~0022~20267.htm` |
-| CS2AI | Artificial Intelligence (Year 2) | `university_courseworks/year2/modules/CS2AI~0022~20267.htm` |
-| CS2ON | Operating Systems and Computer Networking (Year 2) | `university_courseworks/year2/modules/CS2ON~0022~20267.htm` |
-| CS2PP | Python Programming (Year 2) | `university_courseworks/year2/modules/CS2PP~0022~20267.htm` |
-| CS2SD | Software Systems Design (Year 2) | `university_courseworks/year2/modules/CS2SD~0022~20267.htm` |
-| CS2SE | Software Engineering (Year 2) | `university_courseworks/year2/modules/CS2SE~0022~20267.htm` |
-| CS3IP | Individual Project (Year 3) | `university_courseworks/year3/year3-briefing-2025.txt` |
-| CS3AM | Artificial Intelligence and Machine Learning (Year 3) | `university_courseworks/year3/year3-briefing-2025.txt` |
-| CS3 elective group | DV/VR (S1), BC/CS/IV/TM (S2) - Year 3 | `university_courseworks/year3/year3-briefing-2025.txt` |
+The module briefings for all three years, and the assessed coursework itself,
+moved to the private coursework repository on 2 December 2026: this public
+repository no longer carries them, so no path under `university_courseworks/`
+resolves here. The briefings are non-code documents (HTML and text), the
+marked scripts are listed in that repository's own README, and the rolling
+three-year reference `university_modules/UNIVERSITY_MODULES.md` holds the
+academic dates, semester splits and module-catalogue links for every module.
 
 ### Assessed Coursework Scripts (marked work — handle with care)
 
-| Module | Folder | What is in it |
-| --- | --- | --- |
-| CS1IP | `university_courseworks/year1/semester1/cs1ip/coursework1/` | The marked scripts: `average_grades.py`, `hello.py`, `ice_cream.py`, `seven_segment.py`, `volume.py`, each with a `.java` counterpart |
-| CS1IP | `university_courseworks/year1/semester1/cs1ip/coursework2/` | `sort10.txt` and its sorting script |
-
-These are the **submitted, marked** artefacts, so they carry a different
-risk profile from the rest of the repo: behaviour that was correct on
-submission day should not be changed casually, and nothing in `python/`
-duplicates them (checked — only the filename `volume.py` coincides, as an
+The assessed coursework - the marked CS1IP scripts with their `.java`
+counterparts, the sorting fixtures and the module briefings - is held in the
+private coursework repository since 2 December 2026, and the risk profile
+below still governs it there: behaviour that was correct on submission day
+should not be changed casually, and nothing in this repository's `python/`
+tree duplicates it (checked - only the filename `volume.py` coincides, as an
 unrelated calculator script under `math_and_science_calculators/`). The
-`python/` tree is the owner's own learning and portfolio material and is
-covered by `tests/`; this folder is not, so there is no test safety net
-here. Read the relevant briefing before editing anything in it.
+private repository carries its own pytest suite as the safety net, and the
+relevant briefing should be read before anything in it is edited.
 
 > Dates, semester splits, briefing instructions/objectives and official
 > University of Reading module-catalogue links for every module across all
-> three years: see `university_courseworks/university_modules/UNIVERSITY_MODULES.md`. Official BSc Computer Science
-> (UCAS G400) course pages: 2025/26, 2026/27 and 2027/28 entry (the 2025 page
-> redirects to 2026/27; the 2027 page is not live yet).
+> three years: `university_modules/UNIVERSITY_MODULES.md` in the private
+> coursework repository. Official BSc Computer Science (UCAS G400) course
+> pages: 2025/26, 2026/27 and 2027/28 entry (the 2025 page redirects to
+> 2026/27; the 2027 page is not live yet).
