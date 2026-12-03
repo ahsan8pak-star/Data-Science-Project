@@ -23,15 +23,16 @@ line-length = 88
 target-version = ["py314"]
 
 [tool.pytest.ini_options]
-# A coursework translation keeps its own self-contained pytest suite beside the
-# code it tests, so the main suite has to list it explicitly - otherwise the
-# suite runs only from inside that folder and a bare `pytest` silently skips it.
-# Weekly lecture and practical folders are deliberately absent: they are
-# practice material, not assessed code, and adding them would collect several
-# hundred import-only checks.
+# [AI-authored fix, Dec 2026] The assessed coursework's self-contained suite
+# used to be listed here as a second testpath, because it sits outside tests/
+# and a bare `pytest` would otherwise skip it. That suite moved with
+# `university_courseworks/` to the private coursework repository on
+# 2 December 2026, so this repository collects tests/ and nothing else.
+# Weekly lecture and practical folders were always deliberately absent: they
+# are practice material, not assessed code, and adding them would collect
+# several hundred import-only checks.
 testpaths = [
     "tests",
-    "university_courseworks/year1/semester2/cs1op/coursework/python/tests",
 ]
 python_files = "test_*.py"
 python_classes = "Test*"
@@ -42,9 +43,10 @@ pythonpath = ["python", "requirements"]
 [tool.coverage.run]
 # Scope the default report to the python/ portfolio tree (every .py file is
 # listed, even at 100%, because skip_covered is disabled below). The assessed
-# coursework under university_courseworks/ is measured separately, on demand,
-# with --cov=university_courseworks, so its untested files are kept out of the
-# portfolio total instead of pulled into it.
+# coursework used to be measured separately, on demand, with
+# --cov=university_courseworks; that tree moved to the private coursework
+# repository on 2 December 2026 and is measured there now, so nothing outside
+# python/ is pulled into the portfolio total.
 source = ["python"]
 # [AI] branch = true: line coverage alone reported 99% while 99 branch
 # directions had never run - six files sat at 100% lines with a fifth of their
