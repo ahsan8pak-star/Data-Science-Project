@@ -34,10 +34,17 @@ CHILD_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
 Both virtual environments are skipped: `.venv-win` is the Windows (3.14)
 one and `.venv-wsl` the WSL/Linux (3.12) one. They are large, untracked, and
 hold no portfolio code.
+
+[AI-authored fix, Dec 2026] `university_courseworks/` used to be in this
+list for the same reason a vendored folder is. It moved to a private
+repository on 2 December 2026 and the folder itself was deleted from here
+later the same month, so there is nothing left to skip: a skip entry for a
+path that does not exist is dead configuration, and the tree describes this
+repository only.
 """
 TREE_SKIP = {
     ".git", ".venv-win", ".venv-wsl", ".pytest_cache",
-    "__pycache__", ".coverage", "htmlcov", "34001219_CS2PP_CW1",
+    "__pycache__", ".coverage", "htmlcov",
 }
 
 """

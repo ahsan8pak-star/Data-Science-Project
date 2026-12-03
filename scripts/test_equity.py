@@ -178,8 +178,6 @@ def _test_files():
     out = []
     for p in TESTS_ROOT.rglob("test_*.py"):
         out.append(p)
-    for p in (REPO_ROOT / "university_courseworks").rglob("test_*.py"):
-        out.append(p)
     return sorted(set(out))
 
 
