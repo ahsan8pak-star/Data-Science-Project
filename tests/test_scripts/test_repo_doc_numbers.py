@@ -1123,8 +1123,15 @@ class TestReadmeArchitectureTree:
     because it is a build artefact rather than architecture.
     """
 
+    """
+    .pip-cache is GitLab CI's PIP_CACHE_DIR, restored into the project tree
+    by the cache: directive in .gitlab-ci.yml, so it exists only on a CI
+    runner; the rest are local artefacts. Skipping it keeps the folder guard
+    green on GitLab without exempting anything a reader would look for in
+    the tree.
+    """
     SKIP_DIRS = {".git", ".venv-win", ".venv-wsl", ".pytest_cache", "__pycache__",
-                 ".coverage", "htmlcov", ".ipynb_checkpoints"}
+                 ".coverage", "htmlcov", ".ipynb_checkpoints", ".pip-cache"}
 
     # The tree collapses the eleven CS1IP weeks into one "week1/ ... week12/"
     # line, so only the first of a collapsed range is checked for existence.

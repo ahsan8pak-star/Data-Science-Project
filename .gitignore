@@ -53,6 +53,10 @@ test_report.xml
 *.py.cover
 .hypothesis/
 .pytest_cache/
+# GitLab CI points PIP_CACHE_DIR at $CI_PROJECT_DIR/.pip-cache so the
+# cache: directive can store it, which puts the folder inside the tree on a
+# runner only. The folder guard skips it; this keeps it untracked too.
+.pip-cache/
 cover/
 
 # Translations
