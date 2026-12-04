@@ -37,7 +37,7 @@ agentic model (and human contributor) picks the right one.
 | `build` | Build system / dependencies | requirements, pyproject, build config | `build(requirements.txt): pin coverage 7.17.0` |
 | `ci` | CI / pipeline workflow | GitHub Actions, workflows | `ci(workflow): add automated pytest run` |
 | `chore` | Maintenance / housekeeping | `.gitignore`, tooling, cleanup, moves of assets | `chore(.gitignore): ignore .env` |
-| `revert` | Revert a previous commit | Undoing a commit | `revert: revert "feat: add X"` |
+| `revert` | Revert a previous commit | Undoing a commit | `revert(clock.py): undo the timing-drift fix` |
 
 ## Scope (mandatory in this repo)
 
@@ -68,7 +68,7 @@ A commit with **no scope** is wrong even when the prefix is right.
 | `Co-authored-by: Name <email>` | Multi-author attribution | `feat: X\n\nCo-authored-by: A <a@x>` |
 | `Reviewed-by: Name <email>` | Reviewer attribution | `fix: Y\n\nReviewed-by: B <b@x>` |
 | `Signed-off-by: Name <email>` | DCO sign-off | `chore: Z\n\nSigned-off-by: C <c@x>` |
-| `Revert "<subject>"` | Revert header (auto-generated) | `revert: revert "feat: add X"` |
+| `Revert "<subject>"` | Revert header (auto-generated; rule 12 adds the scope) | `revert(clock.py): revert "feat: add X"` |
 | `See also:` / `Related:` | Cross-reference | `docs: note\n\nSee also: #9` |
 
 ## Rules of thumb (task → keyword)

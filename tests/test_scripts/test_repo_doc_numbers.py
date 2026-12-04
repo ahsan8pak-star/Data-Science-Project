@@ -54,6 +54,29 @@ def _flat(path):
     return " ".join(path.read_text(encoding="utf-8").split())
 
 
+def _type_table(path, start, end):
+    """
+    The commit-type cells of one markdown table, as a set.
+
+    [AI-authored fix, Dec 2026] Three documents list the conventional
+    commit types and the scope guard keeps its own tuple; reading each
+    table by its section markers keeps row wording and order free while
+    the types themselves are pinned.
+    """
+    text = path.read_text(encoding="utf-8")
+    assert start in text and end in text, (
+        f"section markers {start!r}/{end!r} missing from {path}; "
+        "the type tables moved, so the markers have to move with them"
+    )
+    section = text.split(start, 1)[1].split(end, 1)[0]
+    types = set()
+    for line in section.splitlines():
+        match = re.match(r"\|\s*`([a-z]+)`\s*\|", line)
+        if match:
+            types.add(match.group(1))
+    return types
+
+
 def _non_init_modules():
     """
     The tracked non-__init__ modules a docstring sweep covers.
@@ -457,13 +480,22 @@ class TestCommitMessagesCarryAScope:
     commit from this one onward is held to the standard.
     """
     """
-    `revert` is a standard Conventional Commits type even though the repo's
-    own table in AGENTS.md does not list it; a revert still has to carry a
-    scope, so accepting the type here keeps the rule about scopes rather than
-    about which verbs are allowed.
+    [AI-authored fix, Dec 2026] `build` and `perf` were missing here while
+    both AGENTS tables and COMMIT_KEYWORDS.md - which calls itself the
+    single source of truth - documented them, so a commit written to the
+    documented convention was rejected by this guard: exactly the
+    docs-versus-guard split the repo's rules forbid. Both are standard
+    Conventional Commits types, on the same footing as `revert`, so the
+    tuple now carries the eleven types the type tables list, and
+    `test_the_type_tables_and_the_guard_agree` holds the four lists
+    identical from here.
+
+    Every subject still has to carry a scope whatever the type: accepting
+    the type keeps the rule about scopes rather than about which verbs
+    are allowed.
     """
-    TYPES = ("feat", "fix", "docs", "refactor", "test", "style", "chore", "ci",
-             "revert")
+    TYPES = ("feat", "fix", "docs", "refactor", "test", "style", "chore",
+             "ci", "revert", "perf", "build")
 
     """
     [AI-authored fix] 7f09c9c ("docs: deliberately unscoped probe commit") is
@@ -686,6 +718,44 @@ class TestCommitMessagesCarryAScope:
             if subject.split("(", 1)[0].rstrip(":").strip() not in allowed
         ]
         assert offenders == [], f"non-standard commit type used: {offenders}"
+
+    def test_the_type_tables_and_the_guard_agree(self):
+        """
+        [AI-authored fix, Dec 2026] Three documents list the commit types
+        this guard enforces and nothing used to compare them: `build` and
+        `perf` sat in two tables and out of TYPES until a commit written
+        to the documented convention failed here. The lists are compared
+        as sets, so row order and wording stay free while the types
+        cannot drift apart again.
+        """
+        tables = {
+            "AGENTS.md": _type_table(
+                REPO_ROOT / "AGENTS.md",
+                "## Commit conventions",
+                "- Every commit carries a scope",
+            ),
+            "agentic_models/AGENTS.md": _type_table(
+                AGENTS_MD,
+                "| Prefix | Usage | Example |",
+                "### Rules of thumb",
+            ),
+            "agentic_models/COMMIT_KEYWORDS.md": _type_table(
+                REPO_ROOT / "agentic_models" / "COMMIT_KEYWORDS.md",
+                "## Type prefixes",
+                "## Scope (mandatory in this repo)",
+            ),
+        }
+        expected = set(self.TYPES)
+        disagreeing = {
+            name: sorted(types)
+            for name, types in tables.items()
+            if types != expected
+        }
+        assert disagreeing == {}, (
+            "the commit-type tables and the guard must list the same "
+            f"types; TYPES holds {sorted(expected)}, mismatched tables: "
+            f"{disagreeing}"
+        )
 
 
 class TestProgressionDocClaims:

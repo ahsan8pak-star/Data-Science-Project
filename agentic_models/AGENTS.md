@@ -572,11 +572,11 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1563 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1563 passed |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1564 passed |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1564 passed |
 
-The documented suite size (1563) is the same on both platforms, verified by
-a full run on each on 3 December 2026. Earlier Linux runs were smaller
+The documented suite size (1564) is the same on both platforms, verified by
+a full run on each on 4 December 2026. Earlier Linux runs were smaller
 because twelve cases skipped for a platform limitation; those skips were
 removed at the root cause rather than tolerated. A minimal tkinter stub used
 to let modules that import tkinter load on a machine without it (Debian and
@@ -640,8 +640,7 @@ script in it fails.
    (`.git`, `.venv-win`, `.venv-wsl`, `.pytest_cache`, `__pycache__`, `.coverage`,
   `htmlcov`).
 8. **Any file type may be staged and committed — `python/` included.**
-   Agents follow the Conventional Commit table below for every commit
-   (`feat`, `fix`, `docs`, `refactor`, `test`, `style`, `chore`, `ci`),
+   Agents follow the Conventional Commit table below for every commit,
    scoped to the file when that reads better, e.g.
    `fix(login_status.py): catch the empty-answer IndexError`. The previous
    ring-fence on `python/` is lifted: those scripts are the owner's
@@ -780,14 +779,17 @@ structured history and keep the log scannable:
 
 | Prefix | Usage | Example |
 | --- | --- | --- |
-| `feat` | New feature / new source file / new script | `feat: create generator.py script` |
-| `fix` | Patches a bug or resolves a runtime error | `fix: resolve timing drift in clock loop` |
-| `docs` | Documentation only (README, docstrings, notes) | `docs: update setup commands in README` |
-| `refactor` | Restructure/move code without changing behaviour | `refactor: move alarm_clock.py to syntax_exercises` |
-| `test` | Add or modify automated tests (pytest) | `test: add coverage for invalid period input` |
-| `style` | Formatting only — no logic changes | `style: format imports and docstrings` |
-| `chore` | Maintenance, deps, build config, `.gitignore` | `chore: update dependencies in requirements.txt` |
-| `ci` | CI / pipeline workflow changes | `ci: add automated pytest execution workflow` |
+| `feat` | New feature / new source file / new script | `feat(generator.py): add QR-code entry point` |
+| `fix` | Patches a bug or resolves a runtime error | `fix(clock.py): resolve timing drift` |
+| `docs` | Documentation only (README, docstrings, notes) | `docs(README.md): update setup commands` |
+| `refactor` | Restructure/move code without changing behaviour | `refactor(alarm_clock.py): move to syntax_exercises` |
+| `test` | Add or modify automated tests (pytest) | `test(test_ranking_docs.py): guard heading drift` |
+| `style` | Formatting only — no logic changes | `style(imports): sort imports` |
+| `chore` | Maintenance, housekeeping, `.gitignore` | `chore(.gitignore): ignore .env` |
+| `ci` | CI / pipeline workflow changes | `ci(workflow): add pytest run` |
+| `perf` | Performance improvement | `perf(search.py): cache lookups` |
+| `build` | Build system / dependencies | `build(requirements.txt): pin coverage` |
+| `revert` | Undo a previous commit | `revert(clock.py): undo the timing-drift fix` |
 
 ### Rules of thumb
 
@@ -998,7 +1000,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 1563 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1564 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The
