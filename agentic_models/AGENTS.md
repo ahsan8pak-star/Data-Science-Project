@@ -572,10 +572,10 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1564 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1564 passed |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1571 passed |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1571 passed |
 
-The documented suite size (1564) is the same on both platforms, verified by
+The documented suite size (1571) is the same on both platforms, verified by
 a full run on each on 4 December 2026. Earlier Linux runs were smaller
 because twelve cases skipped for a platform limitation; those skips were
 removed at the root cause rather than tolerated. A minimal tkinter stub used
@@ -849,10 +849,19 @@ structured history and keep the log scannable:
 
 ### Remote / mirror workflow
 
-- There are **two remote namespaces** (`origin` and `github`), each carrying 4
-  push URLs: GitHub Project, GitHub Backup, GitLab Project, GitLab Backup.
-- Push once to `origin`, and all 4 mirrors update:
+- There are **three remote namespaces**. `origin` and `github` each carry the
+  two **Project** push URLs (GitHub Project, GitLab Project) and nothing else;
+  `backup` carries the two **Backup** push URLs (GitHub Backup, GitLab Backup)
+  and nothing else. Every URL is SSH, so one keypair authenticates all six and
+  no token lives in the repository.
+- Push to `origin`, and the two Projects update:
   `git push origin main`
+- The Backups do **not** move with that push. They advance on their own weekly
+  cycle, run by `scripts/sync_backup.py`, which takes the newest `main` commit
+  whose GitHub Actions run and whose GitLab pipeline are *both* green - see
+  "Weekly Backup sync" below. The split is what keeps the two synchronisations
+  from being able to touch each other: no command that updates a Project can
+  reach a Backup, and no command that updates a Backup can reach a Project.
 - **Never force-push `main`.** That history is the portfolio's public face and
   every mirror follows it, so rewriting it is the one destructive git action
   left here. Since 4 October 2026 this is **enforced server-side**, not merely
@@ -868,9 +877,48 @@ structured history and keep the log scannable:
 - This holds on **all four mirrors**, backups included. A branch that is
   rewritten on the GitHub Project but not on the GitLab Backup is a half-fixed
   correction, so all four have to end up at the same commit. That is a rule
-  about *content*, and it is enforced by verifying all four are level rather
-  than by locking them all - see the subsection below, because the backups are
+  about *content*, and it is enforced by checking that the two Projects are
+  level and that each Backup still sits on the Project's history, rather than
+  by locking them all - see the subsection below, because the backups are
   deliberately left unlocked.
+
+#### Weekly Backup sync (added 4 December 2026)
+
+The two Backup mirrors are moved by `scripts/sync_backup.py`, not by an
+ordinary push. Four rules, each of them asserted rather than merely stated:
+
+- **Weekly, and the date is the schedule.** The gate is the committer date of
+  the Backup tip itself: younger than seven days means the week is not up,
+  seven days or older means the sync is due. There is no state file to store
+  and no run history to lose, so a clone that has never run the script still
+  computes the right answer, and a missed run leaves the next one late rather
+  than quietly dropping a week.
+- **Only a successful build moves it.** The script scans the newest commits of
+  `main` and takes the first whose GitHub Actions run *and* whose GitLab
+  pipeline both report success. Green on one CI only is not enough, and neither
+  is a commit re-run to red after an early green: the newest completed run is
+  what counts.
+- **The two synchronisations cannot tamper with each other.** They are
+  separated by remote configuration rather than by care. `origin` and `github`
+  cannot push a Backup, `backup` cannot push a Project, and every URL is SSH,
+  so each side authenticates the other by key instead of by a credential
+  helper that both routes would share. `TestSyncBackupPolicy` asserts the
+  split, so a regression in it fails the suite rather than surfacing as a
+  surprise push.
+- **It never forces.** When the Backup tip is not an ancestor of the
+  candidate, the script stops and says so: a diverged backup is the owner's
+  decision, not something to resolve with `--force`.
+
+Exit codes: `0` for everything that needs no person (not due, already current,
+no green commit in the scan window, or a successful push) and `1` for the cases
+that do (an unreadable remote or a refused push). `--dry-run` reports the
+candidate commit without pushing it.
+
+An OpenCode automation (`aut_241f09c34001bC55T8tsJ6OHZk`) runs it every Monday
+at 09:00 Europe/London; running it by hand is the fallback when the machine was
+off. The companion guard allows `LATE_DAYS = 10` against the script's
+`WINDOW_DAYS = 7`, so one missed week reads as a printed note and two as a red
+suite.
 
 #### Server-side protection on `main` (added 4 October 2026)
 
@@ -919,20 +967,24 @@ force-push does the damage worth preventing; the backups are the recovery
 target, so that is where free writing is the feature.
 
 The cost is honest and worth naming: with the backups unlocked, a force-push
-reaches them and is refused by the Projects, so the four **can** drift apart.
-That is why the invariant is not enforced by locking everything. All four have
-to end up at the same commit, and that is verified directly -
+reaches them and is refused by the Projects, so the backups **can** drift from
+the Projects. That is why the invariant is not enforced by locking everything.
 `TestMainBranchProtectionIsEnforced` checks the two Projects' settings over the
-unauthenticated API and `TestMirrorsAreLevel` checks that all four resolve to
-the same commit over SSH. The first says the public face is locked; the second
-is what actually keeps the mirrors consistent now that the backups are not.
+unauthenticated API, and `TestMirrorsAreLevel` checks the rest over SSH: the
+two Projects resolve `main` to the same commit as the local HEAD, the two
+Backups agree with each other, each Backup tip is an ancestor of `main`, and
+the tip is inside the weekly window. The first says the public face is locked;
+the second is what actually keeps the mirrors consistent now that the backups
+are not.
 
 **Escape hatch.** When a rewrite of `main` is genuinely necessary: set the
 GitHub ruleset `main-protection` to `Disabled`, tick "Allowed to force push" on
-the GitLab protected branch, perform the rewrite **on all four mirrors**, then
-restore both settings. The backups need no unlocking, so this is already a
-partial-restoration risk rather than a four-way one. The settings change is
-deliberate and leaves an audit-trail entry, which is the point.
+the GitLab protected branch, perform the rewrite on the two Projects
+(`git push origin main`), move the Backups onto the new history
+(`git push backup main`), then restore both settings. The backups need no
+unlocking, so this is already a partial-restoration risk rather than a
+four-way one. The settings change is deliberate and leaves an audit-trail
+entry, which is the point.
 
 One thing that **cannot** verify any of this: `git push --dry-run`. Protection
 is enforced in the server's `receive-pack` hook, and `--dry-run` is documented
@@ -1000,7 +1052,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 1564 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1571 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The

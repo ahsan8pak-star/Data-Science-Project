@@ -28,6 +28,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import tokenize
 import urllib.error
 import urllib.request
@@ -35,6 +36,8 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+
+from scripts import sync_backup
 
 # Walk up out of tests/ so the guards work regardless of the invocation
 # directory; pytest's rootdir is not a reliable base for a repo-level test.
@@ -1585,13 +1588,17 @@ class TestPytestSkipSitesAreRegistered:
             "must not fail on it",
         ),
         "tests/test_scripts/test_repo_doc_numbers.py": (
-            5,
+            11,
             "two suite-wide test-count claims, which are only meaningful "
-            "against a whole-suite collection rather than a targeted run, plus "
-            "three in TestMirrorsAreLevel where a mirror is unreachable over "
-            "SSH. None of the five means the repository is wrong: the count "
-            "claims are only checkable on a full run, and a network failure "
-            "says nothing about the mirrors' contents",
+            "against a whole-suite collection rather than a targeted run; "
+            "seven in TestMirrorsAreLevel and TestSyncBackupPolicy where a "
+            "mirror is unreachable over SSH, the two Backup mirrors disagree "
+            "(reported by the assertion beside them), the backup tip is not "
+            "in the local object store, or this clone has no `backup` remote "
+            "to inspect because CI clones carry origin only. None of the "
+            "eleven means the repository is wrong: the count claims are only "
+            "checkable on a full run, and a network failure says nothing "
+            "about the mirrors' contents",
         ),
     }
 
@@ -1702,6 +1709,121 @@ class TestPytestSkipSitesAreRegistered:
                 "the pytest.skip() guarding it with a hard assertion."
             )
 
+
+
+class TestSyncBackupPolicy:
+    """
+    The weekly Backup sync's rules, asserted without a network.
+
+    [AI] `scripts/sync_backup.py` is the only thing that moves the two Backup
+    mirrors now, so its policy is the policy. The parts that can be checked
+    cheaply are checked here: the date gate is arithmetic on the tip alone,
+    the green-build rule takes a commit only when both CIs agreed, and the
+    remote split that keeps the two syncs from touching each other is a fact
+    about this machine's git config rather than about the repository - which
+    is why that one skips on a clone that has never seen a `backup` remote.
+    """
+
+    def test_the_window_matches_the_mirror_guard(self):
+        """
+        Two constants describe the same schedule, so they are one constant
+        split across two files; asserting they agree is what stops the script
+        from syncing weekly while the guard expects fortnightly.
+        """
+        assert sync_backup.WINDOW_DAYS == TestMirrorsAreLevel.WINDOW_DAYS
+        assert sync_backup.SCAN_LIMIT > 0, "the scan window must be bounded"
+
+    def test_the_date_gate_is_pure_arithmetic(self):
+        """
+        The gate reads the tip's own committer date, so there is no state file
+        to store, no clock to drift and no history for a missed run to forget.
+        """
+        now = 1_800_000_000
+        day = 86400
+        assert not sync_backup._is_due(now - 3 * day, now=now), (
+            "a three-day-old tip is inside the weekly window"
+        )
+        assert not sync_backup._is_due(now - 7 * day + 1, now=now), (
+            "the window must not open before seven whole days have passed"
+        )
+        assert sync_backup._is_due(now - 7 * day, now=now), (
+            "a tip exactly seven days old is due"
+        )
+        assert sync_backup._is_due(now - 30 * day, now=now), (
+            "an old tip is overdue, not exempt"
+        )
+
+    def test_only_a_commit_green_on_both_cis_is_selected(self):
+        """
+        Newest first, and both CIs required.
+
+        The checkers are injected rather than called, because the rule under
+        test is the ordering and the conjunction - the network reads that
+        implement them belong to the script and are exercised when it runs.
+        """
+        commits = ["newest", "middle", "oldest"]
+        github = {"newest": True, "middle": True, "oldest": False}
+        gitlab = {"newest": False, "middle": True, "oldest": True}
+
+        chosen = sync_backup._newest_successful(
+            commits,
+            github_ok=github.__getitem__,
+            gitlab_ok=gitlab.__getitem__,
+        )
+        assert chosen == "middle", (
+            "a commit green on only one CI must not be selected, and the "
+            "newest qualifying commit must win"
+        )
+
+        assert sync_backup._newest_successful(
+            ["newest", "middle"],
+            github_ok=github.__getitem__,
+            gitlab_ok=lambda sha: False,
+        ) is None, "no green commit means no sync, not a guess"
+
+    def test_the_two_syncs_cannot_reach_each_other(self):
+        """
+        The separation is real only if no remote can push across it.
+
+        `origin` must not be able to move a Backup, or an ordinary push would
+        take the backups off-cycle; `backup` must not be able to move a
+        Project, or the weekly job could rewrite the public face. The rule
+        lives in git config rather than in any tracked file, so a clone - CI's
+        among them - has nothing to check and skips.
+        """
+        remotes = subprocess.run(
+            ["git", "remote"], cwd=REPO_ROOT, capture_output=True, text=True,
+        ).stdout.split()
+        if "backup" not in remotes:
+            pytest.skip(
+                "no `backup` remote is configured here; CI clones carry "
+                "origin only, so the split cannot be checked"
+            )
+
+        def pushurls(remote):
+            result = subprocess.run(
+                ["git", "config", "--get-all", f"remote.{remote}.pushurl"],
+                cwd=REPO_ROOT, capture_output=True, text=True,
+            )
+            return result.stdout.split()
+
+        backups = pushurls("backup")
+        assert any("Data-Science-Backup" in url for url in backups), (
+            f"the backup remote pushes nothing recognisable: {backups}"
+        )
+        assert not any("Data-Science-Project.git" in url for url in backups), (
+            f"the backup remote can push the Project mirrors: {backups}; the "
+            "weekly job would be able to rewrite the public face"
+        )
+
+        for remote in ("origin", "github"):
+            projects = pushurls(remote)
+            assert not any(
+                "Data-Science-Backup" in url for url in projects
+            ), (
+                f"remote `{remote}` can push the Backup mirrors: {projects}; "
+                "an ordinary push would move the backups off-cycle"
+            )
 
 
 class TestMainBranchProtectionIsEnforced:
@@ -1890,15 +2012,29 @@ class TestMainBranchProtectionIsEnforced:
 
 class TestMirrorsAreLevel:
     """
-    All four mirrors resolve `main` to the same commit.
+    The Project mirrors are level; the Backup mirrors follow a green build.
 
-    [AI] This exists because the backups are deliberately left unprotected (see
-    AGENTS.md, "Server-side protection on `main`"). Unlocking them is the right
-    design - a backup has to be writable when the Project is locked - but it has
-    a consequence: a force-push reaches the backups and is refused by the
-    Projects, so the four *can* drift apart. Locking everything would prevent
-    that by preventing recovery, which is why the invariant is checked here
-    instead of enforced by configuration.
+    [AI] Rewritten on 4 December 2026, when the push topology split. Both
+    remote namespaces used to carry all four push URLs, so a single
+    `git push origin main` moved every mirror and "all four agree" was the
+    whole invariant. The Backups now have their own `backup` remote and their
+    own weekly cycle (`scripts/sync_backup.py`), so an ordinary push moves the
+    Projects alone and the four legitimately differ mid-week. Asserting
+    equality across all four would have gone red on the first sync and stayed
+    red - a guard that is right but impossible is worse than no guard, because
+    it gets deleted rather than believed.
+
+    What is asserted now:
+
+      - Project mirrors - GitHub Project, GitLab Project and local HEAD all
+        agree, because a push that reached one and not the other is still the
+        half-applied push this class exists to catch.
+      - Backup mirrors - the two agree with each other, which is that same
+        failure one level down; the tip is an ancestor of local `main`, since
+        the Backups only ever move forward onto the Project's history and
+        never onto a rewrite of it; and the tip sits inside the sync window,
+        which is what makes "weekly, from successful builds only" testable
+        rather than prose.
 
     Reads the remotes over SSH with `git ls-remote`, which uses the same
     credentials as an ordinary push and needs no token.
@@ -1907,15 +2043,28 @@ class TestMirrorsAreLevel:
     rather than fails. The distinction is deliberate: an unreadable protection
     setting means a security claim cannot be checked, while an unreachable
     remote means the machine is offline, and neither is a defect in the
-    repository.
+    repository. A CI clone carries `origin` and nothing else, so every network
+    assertion here skips there by design.
     """
 
-    MIRRORS = {
+    PROJECT_MIRRORS = {
         "GitHub Project": "git@github.com:ahsan8pak-star/Data-Science-Project.git",
-        "GitHub Backup": "git@github.com:ahsan8pak-star/Data-Science-Backup.git",
         "GitLab Project": "git@gitlab.com:ahsan8pak-star/Data-Science-Project.git",
+    }
+    BACKUP_MIRRORS = {
+        "GitHub Backup": "git@github.com:ahsan8pak-star/Data-Science-Backup.git",
         "GitLab Backup": "git@gitlab.com:ahsan8pak-star/Data-Science-Backup.git",
     }
+    MIRRORS = {**PROJECT_MIRRORS, **BACKUP_MIRRORS}
+
+    """
+    A sync that is on time leaves the tip at most WINDOW_DAYS old. The guard
+    tolerates LATE_DAYS before it fails, so one missed week is a printed note
+    and two are a red suite: slack with no ceiling never fires, and a ceiling
+    with no slack turns a holiday into an outage.
+    """
+    WINDOW_DAYS = 7
+    LATE_DAYS = 10
     TIMEOUT = 45
 
     @classmethod
@@ -1934,32 +2083,14 @@ class TestMirrorsAreLevel:
         parts = result.stdout.split()
         return parts[0] if parts else None
 
-    def test_all_four_mirrors_resolve_main_to_the_same_commit(self):
-        heads = {}
-        for name, url in self.MIRRORS.items():
-            heads[name] = self._head(url)
-
+    @staticmethod
+    def _readable(mirrors):
+        """The (readable, unreadable) split of a mirror mapping, by name."""
+        heads = {
+            name: TestMirrorsAreLevel._head(url) for name, url in mirrors.items()
+        }
         readable = {n: s for n, s in heads.items() if s}
-        if not readable:
-            pytest.skip(
-                "no mirror could be read over SSH; there is nothing to compare "
-                "from this machine"
-            )
-
-        distinct = sorted(set(readable.values()))
-        assert len(distinct) == 1, (
-            "the mirrors are not level, which with unprotected backups means a "
-            f"half-applied push: {readable}. Push the same commit to all four."
-        )
-
-        # [AI] An unreadable mirror used to skip the whole check, so one dead
-        # repository silenced drift detection for the other three.
-        missing = sorted(set(heads) - set(readable))
-        if missing:
-            print(
-                f"note: {missing} could not be read; the mirrors that could "
-                f"be read all agree at {distinct[0][:7]}"
-            )
+        return readable, sorted(set(heads) - set(readable))
 
     @staticmethod
     def _local_head():
@@ -1971,20 +2102,174 @@ class TestMirrorsAreLevel:
         except (subprocess.SubprocessError, OSError):
             return None
 
-    def test_local_main_matches_the_mirrors(self):
+    @staticmethod
+    def _is_ancestor(ancestor, descendant):
+        """True when `ancestor` is reachable from `descendant`."""
+        try:
+            probe = subprocess.run(
+                ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+                cwd=REPO_ROOT, capture_output=True,
+            )
+        except (subprocess.SubprocessError, OSError):
+            return False
+        return probe.returncode == 0
+
+    @classmethod
+    def _tip_age_days(cls, sha):
         """
-        A push that reached three of four is the specific failure the unlocked
-        backups now permit, so the local commit is compared too rather than only
-        the mirrors against each other.
+        Whole days between the tip's committer date and now.
+
+        Raises rather than returning None when the commit cannot be read: the
+        callers reach this only after `_backup_tip` has proved the object is
+        present, so a failure here is a broken repository, not an offline one,
+        and an offline condition is what the skips exist to absorb.
+        """
+        epoch = int(subprocess.run(
+            ["git", "show", "-s", "--format=%ct", sha],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.strip())
+        return int((time.time() - epoch) // 86400)
+
+    @classmethod
+    def _backup_tip(cls):
+        """
+        The Backup mirrors' common `main` SHA, present in the local store.
+
+        Skips rather than asserts when nothing can be read. The disagreement
+        case is the one this class must fail on, so it is asserted in
+        `test_backup_mirrors_agree_with_each_other` first; this helper only
+        needs a single answer to compare against the Project.
+        """
+        readable, _ = cls._readable(cls.BACKUP_MIRRORS)
+        if not readable:
+            pytest.skip(
+                "no Backup mirror could be read over SSH; there is nothing to "
+                "compare from this machine"
+            )
+        values = set(readable.values())
+        if len(values) > 1:
+            pytest.skip(
+                "the two Backup mirrors disagree; "
+                "test_backup_mirrors_agree_with_each_other reports it"
+            )
+        tip = values.pop()
+        probe = subprocess.run(
+            ["git", "cat-file", "-e", f"{tip}^{{commit}}"],
+            cwd=REPO_ROOT, capture_output=True,
+        )
+        if probe.returncode != 0:
+            pytest.skip(
+                "the backup tip is not in the local object store; fetch the "
+                "backup remote before comparing it"
+            )
+        return tip
+
+    def test_project_mirrors_and_local_main_agree(self):
+        readable, missing = self._readable(self.PROJECT_MIRRORS)
+        local = self._local_head()
+        if local:
+            readable["local HEAD"] = local
+        else:
+            missing.append("local HEAD")
+
+        if not any(name in readable for name in self.PROJECT_MIRRORS):
+            pytest.skip(
+                "no Project mirror could be read over SSH; there is nothing "
+                "to compare from this machine"
+            )
+
+        distinct = set(readable.values())
+        assert len(distinct) == 1, (
+            "the Project mirrors are not level, which with unprotected "
+            f"branches means a half-applied push: {readable}. Push the same "
+            "commit to both Project mirrors."
+        )
+        if missing:
+            print(
+                f"note: {missing} could not be read; the rest agree at "
+                f"{next(iter(distinct))[:7]}"
+            )
+
+    def test_local_main_matches_the_project_mirror(self):
+        """
+        A push that never left this machine is invisible to a
+        mirror-versus-mirror check, so the local commit is compared too.
         """
         local = self._local_head()
         if not local:
             pytest.skip("cannot read the local HEAD")
-        remote = self._head(self.MIRRORS["GitHub Project"])
+        remote = self._head(self.PROJECT_MIRRORS["GitHub Project"])
         if remote is None:
             pytest.skip("cannot read the GitHub Project mirror over SSH")
         assert local == remote, (
-            f"local HEAD {local[:7]} differs from the mirrors {remote[:7]}; "
+            f"local HEAD {local[:7]} differs from the mirror {remote[:7]}; "
             "push before ending the session"
         )
+
+    def test_backup_mirrors_agree_with_each_other(self):
+        """
+        The weekly sync pushes two repositories with one command, so it can
+        reach one and not the other - the original half-applied failure,
+        now living a level down.
+        """
+        readable, missing = self._readable(self.BACKUP_MIRRORS)
+        if not readable:
+            pytest.skip(
+                "no Backup mirror could be read over SSH; there is nothing to "
+                "compare from this machine"
+            )
+        distinct = set(readable.values())
+        assert len(distinct) == 1, (
+            "the two Backup mirrors disagree, so a sync reached one and not "
+            f"the other: {readable}. Re-run scripts/sync_backup.py."
+        )
+        if missing:
+            print(
+                f"note: {missing} could not be read; the rest agree at "
+                f"{next(iter(distinct))[:7]}"
+            )
+
+    def test_backup_tip_is_on_the_project_history(self):
+        """
+        The Backups are allowed to lag the Project, never to diverge from it.
+
+        Being an ancestor is exactly what a fast-forward push guarantees, so
+        this fails only when a rewrite of `main` reached a Backup - the case
+        the Project rulesets exist to prevent and the one an unprotected
+        Backup cannot prevent for itself.
+        """
+        tip = self._backup_tip()
+        local = self._local_head()
+        if not local:
+            pytest.skip("cannot read the local HEAD")
+        assert self._is_ancestor(tip, local), (
+            f"the Backup tip {tip[:7]} is not an ancestor of local main "
+            f"{local[:7]}; the Backups may only move forward onto the "
+            "Project's history, so a rewrite has reached them"
+        )
+
+    def test_backup_tip_is_within_the_sync_window(self):
+        """
+        "Weekly" as an assertion rather than a schedule.
+
+        A tip inside the window is a sync that ran on time. Past LATE_DAYS it
+        fails outright, because two silent weeks means either the automation
+        has not run or no commit has been green on both CIs for a fortnight -
+        both need a person, and neither should read as a green suite.
+        """
+        tip = self._backup_tip()
+        age = self._tip_age_days(tip)
+        if age > self.LATE_DAYS:
+            pytest.fail(
+                f"the Backup mirrors hold {tip[:7]}, committed {age} days ago, "
+                f"past the {self.LATE_DAYS}-day limit: the weekly sync is "
+                "broken or nothing has been green on both CIs for that long. "
+                "Either way the backups are stale."
+            )
+        if age > self.WINDOW_DAYS:
+            print(
+                f"note: the Backup tip is {age} days old, past the "
+                f"{self.WINDOW_DAYS}-day window but inside the "
+                f"{self.LATE_DAYS}-day limit"
+            )
 
