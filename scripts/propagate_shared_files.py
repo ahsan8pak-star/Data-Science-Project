@@ -38,9 +38,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Importable when this file is run as a script rather than as a module, since
 # `python scripts/...` puts scripts/ rather than the repository root on
-# sys.path.
+# sys.path, so the root is added explicitly before the import below.
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -49,10 +48,8 @@ from scripts import sync_backup  # noqa: E402  (path set above)
 
 COURSEWORK_ROOT = REPO_ROOT.parent / "University-Courseworks"
 
-# The whole contract of this script: files the two repositories must hold
-# identically. A path that disappears from the parent is an error rather than
-# a silent skip, because the coursework side would then be left with a file
-# nobody maintains.
+# Files the two repositories must hold byte for byte. A path that vanishes
+# from the parent is an error rather than a silent skip.
 SHARED_FILES = (
     ".gitattributes",
     "requirements/requirements.in",
@@ -64,10 +61,12 @@ SHARED_FILES = (
     "scripts/test_report.py",
 )
 
-# Named rather than merely absent. A reader who finds only the allow-list
-# cannot tell whether these were forgotten or refused, and "helpfully"
-# adding `restore_clone_content.py` back would leave the coursework clone
-# without the directory layout its structure guards expect.
+"""
+Named rather than merely absent. A reader who finds only the allow-list cannot
+tell whether these were forgotten or refused, and "helpfully" adding
+`restore_clone_content.py` back would leave the coursework clone without the
+directory layout its structure guards expect.
+"""
 NOT_SHARED = {
     "scripts/restore_clone_content.py": (
         "restores the coursework tree over there and only this repository's "
