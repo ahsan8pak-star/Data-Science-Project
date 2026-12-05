@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import sync_backup
+from scripts import propagate_shared_files, sync_backup
 
 # Walk up out of tests/ so the guards work regardless of the invocation
 # directory; pytest's rootdir is not a reliable base for a repo-level test.
@@ -1824,6 +1824,47 @@ class TestSyncBackupPolicy:
                 f"remote `{remote}` can push the Backup mirrors: {projects}; "
                 "an ordinary push would move the backups off-cycle"
             )
+
+
+    def test_an_escaped_failure_is_one_line_not_a_traceback(self, monkeypatch,
+                                                            capsys):
+        """
+        These scripts run unattended from a cron job, so a failure is read
+        from a log rather than from a terminal. A traceback buries the reason
+        under frames nobody asked for; one line naming the problem is what a
+        log is for.
+
+        [AI] The handler lives in `_entry` rather than in `__main__` so that it
+        can be asserted at all: a guard inside the `if __name__` block can only
+        ever be tested by running the file as a subprocess, which is a slow and
+        indirect way to check fourteen lines of exception handling.
+        """
+        def explode(*_args, **_kwargs):
+            raise RuntimeError("boom")
+
+        for module, prefix in (
+            (sync_backup, "sync_backup"),
+            (propagate_shared_files, "propagate"),
+        ):
+            monkeypatch.setattr(module, "main", explode)
+            assert module._entry([]) == 1
+            error = capsys.readouterr().err
+            assert f"{prefix}: boom" in error, error
+            assert "Traceback" not in error, error
+
+    def test_a_stop_by_hand_exits_130(self, monkeypatch, capsys):
+        """
+        Ctrl-C is not a failure of the script, but it is not success either:
+        a cron log that reads `0` after an interrupted run would claim the
+        backups were checked when they were not.
+        """
+        def interrupt(*_args, **_kwargs):
+            raise KeyboardInterrupt
+
+        for module in (sync_backup, propagate_shared_files):
+            monkeypatch.setattr(module, "main", interrupt)
+            assert module._entry([]) == 130
+            assert "stopped by hand" in capsys.readouterr().err
 
 
 class TestMainBranchProtectionIsEnforced:

@@ -23,8 +23,10 @@ Requires an authenticated GitHub CLI (`gh`) for the Actions reads; the GitLab
 pipeline list is public and needs no token. Exit codes: 0 for everything that
 needs no person - not due, already current, no green commit in the scan
 window, or a successful push; 1 for the cases that do need one - an
-unreadable remote or a refused push, because a diverged backup is a decision
-for the owner and this script never forces.
+unreadable remote, a refused push, or any call that failed outright, because a
+diverged backup is a decision for the owner and this script never forces; and
+130 when it is stopped by hand. Every failure is reported as one line on
+stderr rather than as a traceback, so a cron log stays readable.
 """
 
 import argparse
@@ -32,6 +34,7 @@ import json
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -42,6 +45,12 @@ GITLAB_SLUG = "ahsan8pak-star%2FData-Science-Project"
 PROJECT_MAIN = "refs/heads/main"
 WINDOW_DAYS = 7
 SCAN_LIMIT = 20
+
+# Every call shares one ceiling: a hang cannot be reported, so it is bounded.
+CALL_TIMEOUT = 60
+
+# A push may be moving the whole object store, so it is allowed to run long.
+PUSH_TIMEOUT = 600
 
 
 def _git(*args):
@@ -54,16 +63,21 @@ def _git(*args):
     result = subprocess.run(
         ["git", *args],
         cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        timeout=CALL_TIMEOUT,
     )
     return result.stdout.strip()
 
 
 def _head(remote):
     """The remote's main SHA over SSH, or None when it cannot be read."""
-    result = subprocess.run(
-        ["git", "ls-remote", remote, PROJECT_MAIN],
-        cwd=REPO_ROOT, capture_output=True, text=True,
-    )
+    try:
+        result = subprocess.run(
+            ["git", "ls-remote", remote, PROJECT_MAIN],
+            cwd=REPO_ROOT, capture_output=True, text=True,
+            timeout=CALL_TIMEOUT,
+        )
+    except (subprocess.SubprocessError, OSError):
+        return None
     if result.returncode != 0:
         return None
     parts = result.stdout.split()
@@ -81,7 +95,7 @@ def _ensure_object(sha):
     def present():
         probe = subprocess.run(
             ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
-            cwd=REPO_ROOT, capture_output=True,
+            cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
         )
         return probe.returncode == 0
 
@@ -89,7 +103,7 @@ def _ensure_object(sha):
         return True
     subprocess.run(
         ["git", "fetch", BACKUP_REMOTE, PROJECT_MAIN],
-        cwd=REPO_ROOT, capture_output=True,
+        cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
     )
     return present()
 
@@ -113,10 +127,18 @@ def _is_due(tip_epoch, now=None, window_days=WINDOW_DAYS):
 
 def _is_ancestor(ancestor, descendant):
     """True when `ancestor` is reachable from `descendant` (fast-forwardable)."""
-    probe = subprocess.run(
-        ["git", "merge-base", "--is-ancestor", ancestor, descendant],
-        cwd=REPO_ROOT, capture_output=True,
-    )
+    try:
+        probe = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+            cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
+        )
+    except (subprocess.SubprocessError, OSError):
+        # An unreadable ancestry is not a safe answer, and "yes" would be the
+        # wrong one to guess, so the caller is told the check could not run.
+        raise RuntimeError(
+            f"could not compare {ancestor[:7]} with {descendant[:7]} "
+            "locally; refusing to push on an unknown ancestry"
+        )
     return probe.returncode == 0
 
 
@@ -135,6 +157,7 @@ def _github_green(sha):
             "| sort_by(.created_at) | last | .conclusion",
         ],
         cwd=REPO_ROOT, capture_output=True, text=True,
+        timeout=CALL_TIMEOUT,
     )
     if result.returncode != 0:
         raise RuntimeError(
@@ -156,8 +179,15 @@ def _gitlab_green(sha):
         f"{GITLAB_SLUG}/pipelines?sha={sha}"
     )
     request = urllib.request.Request(url, headers={"User-Agent": "sync_backup"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        pipelines = json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            pipelines = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, ValueError, OSError) as error:
+        # A network or decode failure must not read as "not green", which is
+        # the one answer that would silently hold the backup back forever.
+        raise RuntimeError(
+            f"GitLab could not list the pipelines for {sha[:7]}: {error}"
+        ) from error
     if not pipelines:
         return False
     newest = max(pipelines, key=lambda pipeline: pipeline.get("created_at", ""))
@@ -198,7 +228,7 @@ def main(argv=None):
 
     fetched = subprocess.run(
         ["git", "fetch", "origin", "main"],
-        cwd=REPO_ROOT, capture_output=True,
+        cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
     )
     if fetched.returncode != 0:
         print(
@@ -270,7 +300,7 @@ def main(argv=None):
 
     push = subprocess.run(
         ["git", "push", BACKUP_REMOTE, f"{candidate}:main"],
-        cwd=REPO_ROOT,
+        cwd=REPO_ROOT, timeout=PUSH_TIMEOUT,
     )
     if push.returncode != 0:
         print(
@@ -282,7 +312,7 @@ def main(argv=None):
 
     subprocess.run(
         ["git", "fetch", BACKUP_REMOTE],
-        cwd=REPO_ROOT, capture_output=True,
+        cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
     )
     print(
         f"sync_backup: {backup_sha[:7]} -> {candidate[:7]} on both Backup "
@@ -291,6 +321,33 @@ def main(argv=None):
     return 0
 
 
+def _entry(argv=None):
+    """
+    `main` with every escaped failure converted to the script's own one line.
+
+    The returns inside `main` already describe every *expected* stop in words,
+    so anything reaching here is an unexpected one, and the answer is always
+    the same: a line a cron log can be read against, never a traceback. It is
+    handled once here rather than at each call site because duplicating a
+    handler is how one of them quietly stops being updated.
+    """
+    try:
+        return main(argv)
+    except KeyboardInterrupt:
+        print("sync_backup: stopped by hand", file=sys.stderr)
+        return 130
+    except subprocess.TimeoutExpired as error:
+        print(
+            f"sync_backup: {' '.join(str(part) for part in error.cmd)} timed "
+            f"out after {error.timeout}s; nothing was left half-pushed",
+            file=sys.stderr,
+        )
+        return 1
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"sync_backup: {error}", file=sys.stderr)
+        return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_entry())
 
