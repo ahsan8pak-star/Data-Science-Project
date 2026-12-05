@@ -920,6 +920,26 @@ off. The companion guard allows `LATE_DAYS = 10` against the script's
 `WINDOW_DAYS = 7`, so one missed week reads as a printed note and two as a red
 suite.
 
+#### Shared files with University-Courseworks (added 4 December 2026)
+
+`scripts/propagate_shared_files.py` keeps the coursework repository's copies of
+the eight shared files in step with this repository: the six requirement
+manifests, `scripts/test_report.py` and `.gitattributes`. It runs in the same
+weekly automation, immediately after the Backup sync, and only when this
+repository's tip is green on **both** CIs - a red or still-running tip copies
+nothing, which is what "assuming successful" means here.
+
+Four files are deliberately not in that list, and the script names them rather
+than leaving them out silently: `restore_clone_content.py` restores the
+coursework tree over there and only this repository's empty directories here;
+`.github/workflows/tests.yml` and `.gitlab-ci.yml` install pytest alone on the
+coursework side instead of this repository's full pin set, which nothing over
+there imports; and `requirements/DEPENDENCIES.md` is documentation rather than
+a manifest. The coursework suite runs against the copied files before anything
+is committed, and a failure puts the files back instead of committing them.
+The script also refuses to push anywhere that looks like a public remote, so
+the privacy rule is enforced by the tool rather than by remembering it.
+
 #### Server-side protection on `main` (added 4 October 2026)
 
 The rule above is now backed by repository settings rather than discipline -
