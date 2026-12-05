@@ -940,6 +940,30 @@ is committed, and a failure puts the files back instead of committing them.
 The script also refuses to push anywhere that looks like a public remote, so
 the privacy rule is enforced by the tool rather than by remembering it.
 
+#### CI watcher (added 5 December 2026)
+
+Watching two CI dashboards after a push is the last manual step left in this
+workflow, so an OpenCode automation does it instead. The `ci-watcher: both
+CIs for the Project tip` automation (`aut_246f456f7001qS08MnaeqYsjmf`) runs
+every ten minutes and reads the GitHub Actions runs and the GitLab pipelines
+for the `origin/main` tip with plain HTTP calls: no model runs, no tokens and
+no shell, so a check costs nothing and stays silent while nothing changes.
+
+It reports into this session only on a transition - a tip that turns red, a
+tip that turns green on both CIs, the first check after it is created, a
+workflow that has produced no completed run after three hours, or a CI API
+that cannot be read for two hours. Its policy matches `sync_backup.py` -
+newest completed run, both CIs required - with one addition: a tip whose
+runs are still going reads as pending rather than inheriting whatever its
+earliest run said, because the question the watcher answers is "may I stop
+watching this push?".
+
+The watcher is advisory and the script remains the gate. It never pushes
+anything, and `sync_backup.py` still re-reads both CIs itself before a
+Backup moves, so a blind or wrong watcher can cost a notification but never
+a mirror. A red message says that the Backups will skip the tip, which is
+the same fact the sync will act on later in the week.
+
 #### Server-side protection on `main` (added 4 October 2026)
 
 The rule above is now backed by repository settings rather than discipline -
