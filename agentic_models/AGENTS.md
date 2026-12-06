@@ -177,11 +177,12 @@ the route ceilings, the locally measured token usage and the allowance A.I.M
 states from the console. The tables below stay here, beside the rules that use
 them.
 
-The twelve free OpenCode models rotated are: Big Pickle Free,
+The fourteen free OpenCode models rotated are: Big Pickle Free,
 Space Bunny Free, Nemotron 3.5 Lightning Free, Nemotron 3 Ultra
 Free, Ling 3.0 Flash Fin Free, Ling 3.1 Flash Free, Muse Spark 1.3
 Contributor Free, MiMo-V2.6-Flash Free, MiMo-V2.5 Free, LongCat
-2.5 Preview Free, Fledge Alpha Free and Beam Free. Rotation is
+2.5 Preview Free, Fledge Alpha Free, Beam Free, SubQ
+Savant 1.4 Free and Tinsel Alpha Free. Rotation is
 selected in the OpenCode console, not from inside a conversation — an
 agent cannot switch its own model mid-session.
 
@@ -194,12 +195,13 @@ candidates to verify against the repo rather than ground truth.
 #### What each model is for
 
 The rotation is a habit, not a strategy, unless each model has a job. All
-twelve free models share one endpoint
+fourteen free models share one endpoint
 (`https://opencode.ai/zen/v1/chat/completions`, provider
 `@ai-sdk/openai-compatible`), so the choice is about context and strength,
 not access. The limits below are OpenCode's own *route* limits, read from the
 `opencode` provider entries in the `models.dev` registry
-(`https://models.dev/api.json`, retrieved 7 October 2026). They are given as
+(`https://models.dev/api.json`, retrieved 7 October 2026 and re-checked
+6 December 2026 for the two models added that day). They are given as
 exact token counts because the rounded versions are ambiguous — 262,144 is
 256K, not 262K. The underlying model's full window is often larger, but the
 free route is what this project actually gets.
@@ -218,6 +220,8 @@ free route is what this project actually gets.
 | LongCat 2.5 Preview Free | 1,000,000 | 131,072 | Long-context refactors, image-heavy review | Complex debugging, multi-step reasoning |
 | Beam Free | 1,048,576 | 131,072 | Long-context refactors, long-document reading | Complex debugging, multi-step reads |
 | Fledge Alpha Free | 1,048,576 | 131,072 | Long-context refactors, code generation, multi-file agents | Complex debugging, multi-step reasoning |
+| SubQ Savant 1.4 Free | 4,194,304 | 4,194,304 | Whole-repository reading where nothing may be dropped | Very large single-turn outputs, such as a whole-repository report |
+| Tinsel Alpha Free | 1,048,576 | 524,288 | Multimodal review across image, video, audio and pdf | Large refactors whose patch must fit an untruncated 524,288 output |
 
 Three rules of thumb follow from the table. A 256K model is the right tool for
 a single-file edit — a 1M model costs more in tokens and latency for context
@@ -309,6 +313,8 @@ share of the 144.879T tokens across the eighteen models that page lists.
 | Ling 3.0 Flash Fin Free | 262,144 | 32,768 | below the published top-18 | unmeasured |
 | Ling 3.1 Flash Free | 262,144 | 32,768 | below the published top-18 | unmeasured |
 | Big Pickle Free | 200,000 | 32,000 | below the published top-18 | unmeasured |
+| SubQ Savant 1.4 Free | 4,194,304 | 4,194,304 | below the published top-18 | unmeasured |
+| Tinsel Alpha Free | 1,048,576 | 524,288 | below the published top-18 | unmeasured |
 
 Three readings of that table matter more than the numbers themselves:
 
@@ -316,14 +322,15 @@ Three readings of that table matter more than the numbers themselves:
   not a fringe habit — but that figure is dominated by one model. Space Bunny
   alone is 36.6%, and DeepSeek models that are *not* rotated account for a
   further 25.4%, which says the free tier's popular choices are wider than
-  the twelve the rotation uses.
+  the fourteen the rotation uses.
 - **Popularity is not suitability.** Big Pickle is unmeasured on the same table
   where it has been the rotation's most-used model, because platform-wide
   traffic and this repo's needs are different questions.
-- **Three entries have no measured share.** Ling 3.0 Flash Fin dropped out of
+- **Five entries have no measured share.** Ling 3.0 Flash Fin dropped out of
   the top-18 in the week just ended, Ling 3.1 Flash arrived after the
-  cut, and Big Pickle never charted. "Unmeasured" is the honest cell; a
-  percentage would be a guess.
+  cut, Big Pickle never charted, and the two models added on 6 December
+  2026 postdate the published week entirely. "Unmeasured" is the honest
+  cell; a percentage would be a guess.
 
 #### Before each run: the pre-flight check
 
@@ -333,7 +340,7 @@ order, and the third is the one that matters:
 1. **Tokens.** Does the task fit the model's route limits — the context it can
    read and the output it can emit? A patch larger than the output ceiling is
    a truncated patch, so the ceiling decides before the task does. The ceilings
-   for all twelve models are tabulated in
+   for all fourteen models are tabulated in
    `agentic_models/MODEL_ALLOWANCE.md`.
 2. **Percentage left.** How much of the day's or month's allowance is
    unspent? **Read `agentic_models/MODEL_ALLOWANCE.md` first.** Token usage is
@@ -378,6 +385,8 @@ stability notes are the verified facts recorded earlier on this page.
 | Beam Free | Long-context refactors, long-document reading, multi-step reads | 1,048,576 window and 131,072 output on the free route, the same shape as Fledge Alpha, so it is a wide-context option on the shared free endpoint | No measured usage, no published index and no verified retention default: added to the rotation on 17 October 2026 and not yet exercised, so it is the one row here whose weaknesses are stated as unknowns rather than findings | Corrected use: none yet. Its route limits were read from the models.dev registry entry and nothing about its behaviour has been observed, so it is held as an untested alternative to Space Bunny rather than a replacement for it |
 | LongCat 2.5 Preview Free | Long-context refactors, image-heavy review, complex debugging | 1,000,000 window; zero-retention, so the safer large-window option; released 25 September 2026 | A "Preview" build released 25 September 2026 with no published end date to its free period, so both its behaviour and its availability can change without notice | Long-context work where retention matters. Corrected from "the only zero-retention model", which was wrong — Space Bunny is too |
 | Fledge Alpha Free | Long-context refactors, code generation, multi-file agents | Free on the same endpoint; 1,048,576 context and 131,072 output on the free route; multimodal input (text and image); now documented in OpenCode's pricing and privacy tables, checked 7 October 2026 | Released 1 October 2026 and a free-period data exception, so not zero-retention; has already thrown `Endpoint is unavailable` | Long-context and multi-file agent work, provisional. Corrected from "undocumented" to "documented but not zero-retention" on the 7 October check |
+| SubQ Savant 1.4 Free | Whole-repository reading and very large single-turn outputs | Largest route window and output ceiling in the rotation by a factor of four (4,194,304 / 4,194,304), so neither the reading nor the reply is truncated; accepts image and pdf input | Released 4 December 2026 as a *beta*, so behaviour and availability can change without notice; no measured usage and no verified retention default, so its weaknesses here are unknowns rather than findings | Whole-repository reading and oversized outputs, provisional. Corrected on arrival from "the biggest window wins" to an untested alternative, because nothing about its behaviour has been observed |
+| Tinsel Alpha Free | Multimodal review, and large refactors that need a full-size patch | 1,048,576 window with a 524,288 output ceiling - the same shape as Space Bunny - and the widest input support in the rotation: text, image, video, audio and pdf | Released 4 December 2026 with no measured usage, no published traffic and no verified retention default, so it is an untested row rather than a proven one | Multimodal review and large refactors, provisional. Corrected on arrival from "another 1M generalist" to the multimodal role its input support actually distinguishes |
 
 #### If the task is wrong for the model you are on: hand off, do not force it
 
@@ -415,6 +424,8 @@ The hand-off table below is the default. Read it as a ranked fallback for
 | **LongCat 2.5 Preview Free** | 1. Space Bunny Free — the mature alternative in the same 1M, zero-retention class. 2. Nemotron 3 Ultra Free — for reasoning-heavy debugging. 3. Muse Spark 1.3 Contributor Free — for architecture work where the preview build is not trusted |
 | **Beam Free** | 1. Space Bunny Free — the mature 1M alternative with the larger 524,288 output. 2. Fledge Alpha Free — the identical window. 3. Muse Spark 1.3 Contributor Free — for root-cause work. |
 | **Fledge Alpha Free** | 1. Space Bunny Free — the mature 1M alternative. 2. LongCat 2.5 Preview Free — the zero-retention 1M option. 3. Muse Spark 1.3 Contributor Free — for reasoning depth, accepting the Meta training trade |
+| **SubQ Savant 1.4 Free** | 1. Space Bunny Free — when a proven 1M route is wanted rather than an untested 4M one. 2. Nemotron 3 Ultra Free — when the problem is hard reasoning rather than volume. 3. Big Pickle Free — for a review pass instead of a whole-repository read |
+| **Tinsel Alpha Free** | 1. Space Bunny Free — the proven 1M route with the same 524,288 output ceiling. 2. Muse Spark 1.3 Contributor Free — when the task is root-cause analysis rather than multimodal review. 3. Nemotron 3.5 Lightning Free — when the task is test writing and verification |
 
 **Privacy overrides the ranking.** If the prompt contains anything personal,
 confidential, or credential-bearing — a `.env` value, an API key, an email
@@ -1207,7 +1218,7 @@ September 2026, and of every session since:
 the stages of learning and what evidences each, the corrections and mistakes
 made by both A.I.M and the assistants, and how the AI collaboration was
 arranged - including the point where Claude and Gemini were replaced by
-OpenCode for terminal work, and the twelve-model free rotation. Its numeric
+OpenCode for terminal work, and the fourteen-model free rotation. Its numeric
 claims are test-guarded by `tests/test_scripts/test_repo_doc_numbers.py`, so a
 stale figure there fails the suite like any other.
 

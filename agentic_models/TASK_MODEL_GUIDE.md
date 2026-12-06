@@ -123,6 +123,23 @@ above is still the authority on what can actually be selected; the registry is
 the authority on route ceilings. Refresh both, with their dates, rather than
 assuming last month's reading still holds.
 
+**Refreshed 6 December 2026.** The console now enables **thirteen** free
+models: Big Pickle, DeepSeek V4.1 Flash, Flint 40B, Hy4 flash, Iceman,
+Jev 1.13, MiMo-V2.6-Flash, Nemotron 3.5 Lightning, Nemotron 3.5 Super VL,
+Seaglass Alpha, SubQ Savant 1.4, Tidepool Alpha and Tinsel Alpha. Against
+the rotation of fourteen this leaves **eight of the original twelve absent
+from the catalog** - `space-bunny-free`, `longcat-2.5-preview-free`,
+`beam-free`, `nemotron-3-ultra-free`, `fledge-alpha-free`,
+`ling-3.0-flash-fin-free`, `ling-3.1-flash-free` and `mimo-v2.5-free` -
+with `muse-spark-1.3` present but disabled, so only five of the fourteen
+rotated models are selectable today: Big Pickle, MiMo-V2.6-Flash, Nemotron
+3.5 Lightning, and the two released on 4 December 2026 and added to the
+rotation on 6 December - **SubQ Savant 1.4 Free** (4,194,304 / 4,194,304)
+and **Tinsel Alpha Free** (1,048,576 / 524,288). DeepSeek V4.1 Flash and
+Jev 1.13 are enabled but not part of the rotation. Confirm what your
+console actually offers with `/models` before relying on this guide; the
+readings above date from October and are kept as history.
+
 ## 7. A worked example: the CS1OP Java-to-Python translation
 
 §3 says which model suits a task. The full worked example for the CS1OP

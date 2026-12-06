@@ -37,7 +37,7 @@ suboptimal. The task-to-model mapping and effort levels live in
 ## Route ceilings
 
 OpenCode's free route limits, from the `models.dev` registry entries for the
-`opencode` provider (`https://models.dev/api.json`, retrieved 8 October 2026).
+`opencode` provider (`https://models.dev/api.json`, retrieved 8 October 2026; the two models added on 6 December 2026 were read that day).
 These are **route** limits, not the model's full capability — the same MiMo
 release is 1,048,576 everywhere else and 200,000 on this route.
 
@@ -55,11 +55,13 @@ release is 1,048,576 everywhere else and 200,000 on this route.
 | LongCat 2.5 Preview Free | 1,000,000 | 131,072 |
 | Fledge Alpha Free | 1,048,576 | 131,072 |
 | Beam Free | 1,048,576 | 131,072 |
+| SubQ Savant 1.4 Free | 4,194,304 | 4,194,304 |
+| Tinsel Alpha Free | 1,048,576 | 524,288 |
 
 ### Keeping this table current
 
 The catalog moves. On 17 October 2026 the registry listed **44 zero-cost
-models** on the `opencode` provider, against the twelve rotated here, and it
+models** on the `opencode` provider, against the fourteen rotated here, and it
 also listed **Exo Free** — still present, still 1,048,576 / 131,072 — which
 this project removed from its rotation on 11 October 2026. So the removal was
 a decision about *this* rotation, not an upstream discontinuation, and the two

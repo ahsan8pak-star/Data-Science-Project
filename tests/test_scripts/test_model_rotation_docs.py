@@ -41,6 +41,8 @@ MODELS = [
     "LongCat 2.5 Preview Free",
     "Fledge Alpha Free",
     "Beam Free",
+    "SubQ Savant 1.4 Free",
+    "Tinsel Alpha Free",
 ]
 
 
@@ -115,16 +117,16 @@ class TestRotationTables:
         for model in MODELS:
             assert model in agents_text, f"{model} is missing from AGENTS.md"
 
-    def test_the_rotation_names_twelve_models(self, agents_text):
+    def test_the_rotation_names_fourteen_models(self, agents_text):
         """
         The count is stated in prose in two places, so a model added to the
         table without updating them leaves the document self-contradictory.
         """
-        assert "twelve free" in agents_text, (
+        assert "fourteen free" in agents_text, (
             "AGENTS.md no longer states how many free models are rotated"
         )
-        assert "All\ntwelve free models share one endpoint" in agents_text or \
-            "twelve free models share one endpoint" in agents_text, (
+        assert "All\nfourteen free models share one endpoint" in agents_text or \
+            "fourteen free models share one endpoint" in agents_text, (
             "the shared-endpoint sentence does not agree with the model count"
         )
 
@@ -180,7 +182,7 @@ class TestRotationTables:
     def test_every_model_has_three_ranked_hand_offs(self, agents_text):
         """
         A ranked three is the actionable form. One recommendation is a shrug,
-        and a flat list of the other seven hands the decision straight back to
+        and a flat list of the other thirteen hands the decision straight back to
         A.I.M, which is what the rule exists to avoid.
         """
         rows = _rows(AGENTS_MD)
@@ -304,7 +306,7 @@ class TestPreFlight:
     def test_every_model_has_a_usage_share_row(self, agents_text):
         """
         Question two of the pre-flight needs a per-model figure, so each of the
-        nine has to appear in the tokens-and-share table. A model missing there
+        fourteen has to appear in the tokens-and-share table. A model missing there
         would be chosen without any idea of what share of the tier it carries.
         """
         rows = _table_rows(AGENTS_MD, "Share of listed traffic")
