@@ -1591,14 +1591,15 @@ class TestPytestSkipSitesAreRegistered:
             11,
             "two suite-wide test-count claims, which are only meaningful "
             "against a whole-suite collection rather than a targeted run; "
-            "seven in TestMirrorsAreLevel and TestSyncBackupPolicy where a "
-            "mirror is unreachable over SSH, the two Backup mirrors disagree "
-            "(reported by the assertion beside them), the backup tip is not "
-            "in the local object store, or this clone has no `backup` remote "
-            "to inspect because CI clones carry origin only. None of the "
-            "eleven means the repository is wrong: the count claims are only "
-            "checkable on a full run, and a network failure says nothing "
-            "about the mirrors' contents",
+            "nine in TestMirrorsAreLevel and TestSyncBackupPolicy where a "
+            "mirror is unreachable over SSH, the two mirrors of a pair "
+            "disagree (reported by the level assertion beside them), the "
+            "tip being compared is not in the local object store, or this "
+            "clone has no `backup` remote to inspect because CI clones "
+            "carry origin only. None of the eleven means the repository "
+            "is wrong: the count claims are only checkable on a full run, "
+            "and a network failure says nothing about the mirrors' "
+            "contents",
         ),
     }
 
@@ -2065,17 +2066,34 @@ class TestMirrorsAreLevel:
     red - a guard that is right but impossible is worse than no guard, because
     it gets deleted rather than believed.
 
-    What is asserted now:
+    [AI-authored change, 6 December 2026] Extended to run from either side of
+    that split. The Backup clones are exact fast-forward copies of this
+    repository - a commit of their own would diverge the backups and make the
+    next sync refuse - so they receive this class by import and have to be
+    able to run it honestly. From the Project side it asserts what it always
+    did; from the Backup side the roles swap, because local HEAD *is* the
+    Backup tip there: the equality that would be false against the Project
+    mirrors becomes the true statement against the Backup ones. Which side
+    this clone is on comes from `origin`'s fetch URL rather than from the
+    tips, so the classification cannot flip mid-session when the other
+    repository moves.
 
-      - Project mirrors - GitHub Project, GitLab Project and local HEAD all
-        agree, because a push that reached one and not the other is still the
-        half-applied push this class exists to catch.
-      - Backup mirrors - the two agree with each other, which is that same
-        failure one level down; the tip is an ancestor of local `main`, since
-        the Backups only ever move forward onto the Project's history and
-        never onto a rewrite of it; and the tip sits inside the sync window,
-        which is what makes "weekly, from successful builds only" testable
-        rather than prose.
+    What is asserted now, from whichever side this clone stands:
+
+      - The mirrors this repository pushes to, plus local HEAD, all resolve
+        `main` to one commit - the Projects from a Project clone, the Backups
+        from a Backup clone. A push that reached one mirror and not the other
+        is the half-applied push this class exists to catch, and local HEAD
+        is in the set because a commit that never left this machine is
+        invisible to a mirror-versus-mirror check.
+      - The two Backup mirrors agree with each other, which is that same
+        failure one level down for the weekly sync.
+      - The Backup tip is on the Project's history - an ancestor of local
+        `main` when read from the Project, the ancestor of the Project
+        mirrors when read from the Backup - since the Backups only ever move
+        forward onto the Project's history and never onto a rewrite of it.
+      - The Backup tip sits inside the sync window, which is what makes
+        "weekly, from successful builds only" testable rather than prose.
 
     Reads the remotes over SSH with `git ls-remote`, which uses the same
     credentials as an ordinary push and needs no token.
@@ -2107,6 +2125,40 @@ class TestMirrorsAreLevel:
     WINDOW_DAYS = 7
     LATE_DAYS = 10
     TIMEOUT = 45
+
+    @staticmethod
+    def _repo_kind():
+        """
+        "backup" inside a Backup clone, "project" otherwise.
+
+        `origin`'s fetch URL names the repository this clone belongs to, and
+        it is the one signal that does not move when the mirrors do: reading
+        the tips instead would classify a clone by whichever side happened
+        to be level at that moment. A clone whose `origin` cannot be read is
+        held to the Project rules, which are the stricter claim.
+        """
+        try:
+            url = subprocess.run(
+                ["git", "remote", "get-url", "origin"],
+                cwd=REPO_ROOT, capture_output=True, text=True,
+            ).stdout.strip()
+        except (subprocess.SubprocessError, OSError):
+            return "project"
+        return "backup" if "Data-Science-Backup" in url else "project"
+
+    @classmethod
+    def _own_mirrors(cls):
+        """The pair this clone is pushed to: the Projects, or the Backups."""
+        if cls._repo_kind() == "backup":
+            return cls.BACKUP_MIRRORS
+        return cls.PROJECT_MIRRORS
+
+    @classmethod
+    def _github_mirror(cls):
+        """The GitHub half of that pair - the mirror a push reaches first."""
+        if cls._repo_kind() == "backup":
+            return cls.MIRRORS["GitHub Backup"]
+        return cls.MIRRORS["GitHub Project"]
 
     @classmethod
     def _head(cls, url):
@@ -2161,7 +2213,7 @@ class TestMirrorsAreLevel:
         Whole days between the tip's committer date and now.
 
         Raises rather than returning None when the commit cannot be read: the
-        callers reach this only after `_backup_tip` has proved the object is
+        callers reach this only after `_mirror_tip` has proved the object is
         present, so a failure here is a broken repository, not an offline one,
         and an offline condition is what the skips exist to absorb.
         """
@@ -2172,26 +2224,31 @@ class TestMirrorsAreLevel:
         return int((time.time() - epoch) // 86400)
 
     @classmethod
-    def _backup_tip(cls):
+    def _mirror_tip(cls, mirrors, whose):
         """
-        The Backup mirrors' common `main` SHA, present in the local store.
+        The pair's common `main` SHA, present in the local store.
+
+        Was `_backup_tip` before this class learned to run from the Backup
+        side: a Project clone compares against the Backup pair and a Backup
+        clone against the Project pair, so the helper takes the pair and its
+        name rather than assuming one.
 
         Skips rather than asserts when nothing can be read. The disagreement
-        case is the one this class must fail on, so it is asserted in
-        `test_backup_mirrors_agree_with_each_other` first; this helper only
-        needs a single answer to compare against the Project.
+        case is the one this class must fail on, so the level assertion for
+        that pair reports it; this helper only needs a single answer to
+        compare with.
         """
-        readable, _ = cls._readable(cls.BACKUP_MIRRORS)
+        readable, _ = cls._readable(mirrors)
         if not readable:
             pytest.skip(
-                "no Backup mirror could be read over SSH; there is nothing to "
-                "compare from this machine"
+                f"no {whose} mirror could be read over SSH; there is nothing "
+                "to compare from this machine"
             )
         values = set(readable.values())
         if len(values) > 1:
             pytest.skip(
-                "the two Backup mirrors disagree; "
-                "test_backup_mirrors_agree_with_each_other reports it"
+                f"the two {whose} mirrors disagree; the level assertion for "
+                "that pair reports it"
             )
         tip = values.pop()
         probe = subprocess.run(
@@ -2200,30 +2257,40 @@ class TestMirrorsAreLevel:
         )
         if probe.returncode != 0:
             pytest.skip(
-                "the backup tip is not in the local object store; fetch the "
-                "backup remote before comparing it"
+                f"the {whose} tip is not in the local object store; fetch it "
+                "before comparing it"
             )
         return tip
 
-    def test_project_mirrors_and_local_main_agree(self):
-        readable, missing = self._readable(self.PROJECT_MIRRORS)
+    def test_own_mirrors_and_local_main_agree(self):
+        """
+        The mirrors this clone pushes to, and local HEAD, must all resolve
+        `main` to one commit.
+
+        A push that reached one mirror and not the other is the half-applied
+        push this class exists to catch, and local HEAD is in the set because
+        a commit that never left this machine is invisible to a
+        mirror-versus-mirror check.
+        """
+        mirrors = self._own_mirrors()
+        readable, missing = self._readable(mirrors)
         local = self._local_head()
         if local:
             readable["local HEAD"] = local
         else:
             missing.append("local HEAD")
 
-        if not any(name in readable for name in self.PROJECT_MIRRORS):
+        if not any(name in readable for name in mirrors):
             pytest.skip(
-                "no Project mirror could be read over SSH; there is nothing "
-                "to compare from this machine"
+                "no mirror of this repository could be read over SSH; there "
+                "is nothing to compare from this machine"
             )
 
         distinct = set(readable.values())
         assert len(distinct) == 1, (
-            "the Project mirrors are not level, which with unprotected "
-            f"branches means a half-applied push: {readable}. Push the same "
-            "commit to both Project mirrors."
+            "this repository's mirrors are not level, which with "
+            f"unprotected branches means a half-applied push: {readable}. "
+            "Push the same commit to both mirrors."
         )
         if missing:
             print(
@@ -2231,17 +2298,18 @@ class TestMirrorsAreLevel:
                 f"{next(iter(distinct))[:7]}"
             )
 
-    def test_local_main_matches_the_project_mirror(self):
+    def test_local_main_matches_the_github_mirror(self):
         """
         A push that never left this machine is invisible to a
-        mirror-versus-mirror check, so the local commit is compared too.
+        mirror-versus-mirror check, so the local commit is compared to the
+        mirror a push reaches first - GitHub, from either side of the split.
         """
         local = self._local_head()
         if not local:
             pytest.skip("cannot read the local HEAD")
-        remote = self._head(self.PROJECT_MIRRORS["GitHub Project"])
+        remote = self._head(self._github_mirror())
         if remote is None:
-            pytest.skip("cannot read the GitHub Project mirror over SSH")
+            pytest.skip("cannot read the GitHub mirror over SSH")
         assert local == remote, (
             f"local HEAD {local[:7]} differs from the mirror {remote[:7]}; "
             "push before ending the session"
@@ -2277,16 +2345,25 @@ class TestMirrorsAreLevel:
         Being an ancestor is exactly what a fast-forward push guarantees, so
         this fails only when a rewrite of `main` reached a Backup - the case
         the Project rulesets exist to prevent and the one an unprotected
-        Backup cannot prevent for itself.
+        Backup cannot prevent for itself. The direction follows the side this
+        clone stands on: read from the Project, the Backup tip must be an
+        ancestor of local `main`; read from the Backup, local `main` - which
+        *is* the Backup tip - must be an ancestor of the Project mirrors.
         """
-        tip = self._backup_tip()
         local = self._local_head()
         if not local:
             pytest.skip("cannot read the local HEAD")
-        assert self._is_ancestor(tip, local), (
-            f"the Backup tip {tip[:7]} is not an ancestor of local main "
-            f"{local[:7]}; the Backups may only move forward onto the "
-            "Project's history, so a rewrite has reached them"
+        if self._repo_kind() == "backup":
+            tip = self._mirror_tip(self.PROJECT_MIRRORS, "Project")
+            ancestor, descendant = local, tip
+        else:
+            tip = self._mirror_tip(self.BACKUP_MIRRORS, "Backup")
+            ancestor, descendant = tip, local
+        assert self._is_ancestor(ancestor, descendant), (
+            f"the Backup tip is not on the Project's history: {ancestor[:7]} "
+            f"is not an ancestor of {descendant[:7]}. The Backups may only "
+            "move forward onto the Project's history, so either a rewrite "
+            "has reached them or they carry a commit the Projects do not"
         )
 
     def test_backup_tip_is_within_the_sync_window(self):
@@ -2296,9 +2373,12 @@ class TestMirrorsAreLevel:
         A tip inside the window is a sync that ran on time. Past LATE_DAYS it
         fails outright, because two silent weeks means either the automation
         has not run or no commit has been green on both CIs for a fortnight -
-        both need a person, and neither should read as a green suite.
+        both need a person, and neither should read as a green suite. The
+        tip is the Backup pair's from either side: the remote tip in a
+        Project clone, and the same commit as local HEAD in a Backup clone,
+        where the snapshot's age is exactly what the window is about.
         """
-        tip = self._backup_tip()
+        tip = self._mirror_tip(self.BACKUP_MIRRORS, "Backup")
         age = self._tip_age_days(tip)
         if age > self.LATE_DAYS:
             pytest.fail(
