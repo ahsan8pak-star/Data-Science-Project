@@ -1017,7 +1017,10 @@ the Projects. That is why the invariant is not enforced by locking everything.
 unauthenticated API, and `TestMirrorsAreLevel` checks the rest over SSH: the
 two Projects resolve `main` to the same commit as the local HEAD, the two
 Backups agree with each other, each Backup tip is an ancestor of `main`, and
-the tip is inside the weekly window. The first says the public face is locked;
+the tip is inside the weekly window. Because the weekly import carries the
+file itself, the class runs on both sides of the split: in a Backup clone
+local HEAD *is* the Backup tip, so the same assertions are made with the
+roles swapped rather than dropped. The first says the public face is locked;
 the second is what actually keeps the mirrors consistent now that the backups
 are not.
 
