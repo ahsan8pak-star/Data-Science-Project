@@ -955,7 +955,7 @@ the privacy rule is enforced by the tool rather than by remembering it.
 
 Watching two CI dashboards after a push is the last manual step left in this
 workflow, so an OpenCode automation does it instead. The `ci-watcher: both
-CIs for the Project tip` automation (`aut_246f456f7001qS08MnaeqYsjmf`) runs
+CIs for the Project tip` automation (`aut_2523f1221001wolsDFTuWBMh0I`) runs
 every ten minutes and reads the GitHub Actions runs and the GitLab pipelines
 for the `origin/main` tip with plain HTTP calls: no model runs, no tokens and
 no shell, so a check costs nothing and stays silent while nothing changes.
@@ -968,6 +968,23 @@ newest completed run, both CIs required - with one addition: a tip whose
 runs are still going reads as pending rather than inheriting whatever its
 earliest run said, because the question the watcher answers is "may I stop
 watching this push?".
+
+Each tip's status is announced at most once. A check that cannot read an API
+and recovers on the next one has not seen anything change, so it stays
+silent: the same green line reached this session three times for `93ef7d6`
+on 7 December 2026 - one real report and two recoveries from a single failed
+read - which is the behaviour this rule replaced. Pausing the automation to
+rewrite it named the cause, `tip read failed: getaddrinfo ENOTFOUND
+api.github.com` - a DNS blip, not the 60-an-hour unauthenticated GitHub
+budget this watcher shares with the branch-protection guard. The reason for
+the most recent failed read is now kept in the automation's state for an
+hour after it happens, so a repeated blip can be read out of
+`automation.list` with nothing sent, and a report that does follow a failed
+check names that reason inline; the two stuck-state alerts are unchanged and
+carry theirs as before. Automations have no update operation, so a behaviour
+change means deleting and recreating one - which is why the id above differs
+from `aut_246f456f7001qS08MnaeqYsjmf` in the 4 December session row, and why
+the run count starts at zero.
 
 The watcher is advisory and the script remains the gate. It never pushes
 anything, and `sync_backup.py` still re-reads both CIs itself before a
