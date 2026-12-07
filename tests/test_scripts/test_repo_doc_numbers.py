@@ -1132,9 +1132,16 @@ class TestReadmeArchitectureTree:
     runner; the rest are local artefacts. Skipping it keeps the folder guard
     green on GitLab without exempting anything a reader would look for in
     the tree.
+
+    .ruff_cache joined on 7 December 2026, when a local ruff run left its
+    cache directory (ruff 0.17.6, already gitignored at .gitignore line 222)
+    at the repository root: a build artefact like .pytest_cache, absent from
+    every clone, so naming it in README's architecture tree would document
+    a folder no reader can have.
     """
     SKIP_DIRS = {".git", ".venv-win", ".venv-wsl", ".pytest_cache", "__pycache__",
-                 ".coverage", "htmlcov", ".ipynb_checkpoints", ".pip-cache"}
+                 ".coverage", "htmlcov", ".ipynb_checkpoints", ".pip-cache",
+                 ".ruff_cache"}
 
     # The tree collapses the eleven CS1IP weeks into one "week1/ ... week12/"
     # line, so only the first of a collapsed range is checked for existence.
