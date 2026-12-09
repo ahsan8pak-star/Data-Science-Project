@@ -74,7 +74,7 @@ jobs:
         run: python scripts/restore_clone_content.py
 
       - name: Run the suite through the report runner
-        run: python scripts/test_report.py
+        run: python scripts/test_report.py --cov --cov-report=term-missing --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
       # The report is appended to the job summary whether the run passed or
       # failed, so the verdict, skips and failing lines are readable without
@@ -95,4 +95,6 @@ jobs:
           path: |
             test_report.md
             test_report.xml
+            coverage.xml
+            htmlcov/**/*
           if-no-files-found: ignore

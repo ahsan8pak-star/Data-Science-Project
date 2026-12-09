@@ -35,12 +35,14 @@ pytest:
     # A clone carries no empty directory and no ignored fixture; recreate
     # them first so the structure guards see the layout they expect.
     - python scripts/restore_clone_content.py
-    - python scripts/test_report.py
+    - python scripts/test_report.py --cov --cov-report=term-missing --cov-report=xml:coverage.xml --cov-report=html:htmlcov
   artifacts:
     when: always
     paths:
       - test_report.md
       - test_report.xml
+      - htmlcov/**/*
+      - coverage.xml
     reports:
       junit: test_report.xml
   rules:
