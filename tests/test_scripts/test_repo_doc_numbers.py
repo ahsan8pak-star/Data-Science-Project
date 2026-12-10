@@ -1875,6 +1875,137 @@ class TestSyncBackupPolicy:
             assert "stopped by hand" in capsys.readouterr().err
 
 
+class TestSharedFilePropagation:
+    """
+    What `propagate_shared_files.py` may carry, asserted against a real
+    temporary repository rather than against a mock of one.
+
+    [AI] The gate is the parent's tip, so the payload has to be the tip's
+    bytes: a shared file edited but not committed is content no CI has run,
+    and copying the working tree would put it into the private coursework
+    repository behind a green build that measured something else. Each test
+    builds the directory structure the allow-list actually names - the
+    root-level `.gitattributes`, the nested `requirements/` manifests and
+    `scripts/test_report.py` - commits it, and reads it back the way the
+    script does, so those entries are exercised as paths rather than as
+    strings in a tuple.
+    """
+
+    @staticmethod
+    def _git(cwd, *args):
+        """Run git in `cwd` with a fixed identity and return stripped stdout."""
+        result = subprocess.run(
+            [
+                "git",
+                "-c", "user.email=guard@example.com",
+                "-c", "user.name=guard",
+                "-c", "core.autocrlf=false",
+                "-c", "commit.gpgsign=false",
+                *args,
+            ],
+            cwd=str(cwd), capture_output=True, text=True, check=True,
+            timeout=60,
+        )
+        return result.stdout.strip()
+
+    @staticmethod
+    def _bytes_for(rel):
+        """The bytes both copies start with; `.gitattributes` has to parse."""
+        if rel == ".gitattributes":
+            return b"* text=auto eol=lf\n"
+        return f"# {rel} at the tip\n".encode("utf-8")
+
+    def _fixture(self, tmp_path):
+        """A committed parent and a coursework copy holding the same bytes."""
+        parent = tmp_path / "Data-Science-Project"
+        coursework = tmp_path / "University-Courseworks"
+        parent.mkdir()
+        coursework.mkdir()
+        for rel in propagate_shared_files.SHARED_FILES:
+            for root in (parent, coursework):
+                target = root / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(self._bytes_for(rel))
+        self._git(parent, "init", "-q")
+        self._git(parent, "add", "-A")
+        self._git(parent, "commit", "-q", "-m", "the tip")
+        return parent, coursework, self._git(parent, "rev-parse", "HEAD")
+
+    @staticmethod
+    def _point_at(monkeypatch, parent, coursework):
+        monkeypatch.setattr(propagate_shared_files, "REPO_ROOT", parent)
+        monkeypatch.setattr(
+            propagate_shared_files, "COURSEWORK_ROOT", coursework,
+        )
+
+    def test_an_uncommitted_edit_is_not_a_difference(self, tmp_path,
+                                                     monkeypatch):
+        """
+        [AI] Written after a dry run reported three requirements manifests as
+        differing from the coursework copies by exactly one uncommitted line:
+        the gate had measured the committed tip while the payload came from
+        the working tree, so a green build would have been vouching for pins
+        nobody ran. The dirty file is what lets this test fail - without it,
+        comparing the tip against the coursework copy passes whichever bytes
+        the script chose.
+        """
+        parent, coursework, tip = self._fixture(tmp_path)
+        dirty = "requirements/requirements.txt"
+        (parent / dirty).write_bytes(b"coverage[toml]==7.16.2\n")
+        self._point_at(monkeypatch, parent, coursework)
+
+        payload = propagate_shared_files._tip_payload(tip)
+
+        assert (parent / dirty).read_bytes() != payload[dirty], (
+            "the fixture must leave a shared file uncommitted, or this test "
+            "proves nothing about which bytes are read"
+        )
+        assert propagate_shared_files._changed_files(payload) == []
+
+    def test_an_allow_list_entry_the_tip_does_not_carry_is_an_error(
+        self, tmp_path, monkeypatch,
+    ):
+        """
+        The allow-list and the tree are two descriptions of one set, so a path
+        that leaves the tree while staying in the list is a mistake to be
+        named rather than a file to skip in silence - the same drift the
+        original working-tree check reported, from the same evidence.
+        """
+        parent, coursework, _ = self._fixture(tmp_path)
+        self._git(parent, "rm", "-q", "scripts/test_report.py")
+        self._git(parent, "commit", "-q", "-m", "drop the report runner")
+        tip = self._git(parent, "rev-parse", "HEAD")
+        self._point_at(monkeypatch, parent, coursework)
+
+        with pytest.raises(RuntimeError) as raised:
+            propagate_shared_files._tip_payload(tip)
+
+        assert "scripts/test_report.py" in str(raised.value)
+        assert "drifted apart" in str(raised.value)
+
+    def test_a_missing_coursework_copy_is_a_difference_in_list_order(
+        self, tmp_path, monkeypatch,
+    ):
+        """
+        The coursework repository predates part of the allow-list, so a copy
+        that is absent counts as one that differs - and because the paths are
+        nested, the copy step has to create `requirements/` and `scripts/` on
+        the way in. Removing the first and the last entry pins the order the
+        script reports them in.
+        """
+        parent, coursework, tip = self._fixture(tmp_path)
+        for rel in (".gitattributes", "scripts/test_report.py"):
+            (coursework / rel).unlink()
+        self._point_at(monkeypatch, parent, coursework)
+
+        payload = propagate_shared_files._tip_payload(tip)
+
+        assert propagate_shared_files._changed_files(payload) == [
+            ".gitattributes",
+            "scripts/test_report.py",
+        ]
+
+
 class TestMainBranchProtectionIsEnforced:
     """
     The two public mirrors' branch protection, read over the unauthenticated API.
