@@ -20,6 +20,12 @@ both GitHub Actions and the GitLab pipeline before a byte is copied. That is
 what "assuming successful" means here - a red or still-running tip copies
 nothing and exits 0, because the system working is not a failure.
 
+The bytes are the tip's as well. A shared file edited but not committed is
+content no CI has ever seen, so reading the working tree would put it into
+the private repository behind a green build that measured something else;
+`git show` supplies exactly what the gate measured, and an uncommitted edit
+here copies nothing over there.
+
 Usage (pinned interpreter, from the repository root):
 
     .venv-win/Scripts/python.exe scripts/propagate_shared_files.py [--dry-run]
@@ -129,18 +135,36 @@ def _tip_is_green(sha):
     return sync_backup._github_green(sha) and sync_backup._gitlab_green(sha)
 
 
-def _changed_files():
-    """The shared files whose bytes differ from the parent's, in list order."""
+def _tip_payload(tip):
+    """
+    Every shared file's bytes as `tip` carries them, keyed by path.
+
+    Read from git and not from the working tree: the gate is the tip, so the
+    payload has to be the tip too, or a green build would be vouching for
+    bytes it never ran against. Deliberately not `_git` - that helper decodes
+    to text and strips, and both would corrupt files that promise neither.
+    """
+    payload = {}
+    for rel in SHARED_FILES:
+        result = subprocess.run(
+            ["git", "show", f"{tip}:{rel}"],
+            cwd=str(REPO_ROOT), capture_output=True, timeout=CALL_TIMEOUT,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"{rel} is in SHARED_FILES but tip {tip[:7]} does not carry "
+                "it; the allow-list and the tree have drifted apart"
+            )
+        payload[rel] = result.stdout
+    return payload
+
+
+def _changed_files(payload):
+    """The shared files whose bytes differ from the tip's, in list order."""
     changed = []
     for rel in SHARED_FILES:
-        parent = REPO_ROOT / rel
         target = COURSEWORK_ROOT / rel
-        if not parent.is_file():
-            raise RuntimeError(
-                f"{rel} is in SHARED_FILES but no longer exists here; the "
-                "allow-list and the tree have drifted apart"
-            )
-        if not target.is_file() or parent.read_bytes() != target.read_bytes():
+        if not target.is_file() or payload[rel] != target.read_bytes():
             changed.append(rel)
     return changed
 
@@ -243,7 +267,8 @@ def main(argv=None):
                 "yet; nothing copied"
             )
             return 0
-        changed = _changed_files()
+        payload = _tip_payload(tip)
+        changed = _changed_files(payload)
     except (RuntimeError, OSError, ValueError) as error:
         print(f"propagate: {error}", file=sys.stderr)
         return 1
@@ -280,7 +305,7 @@ def main(argv=None):
         for rel in changed:
             target = COURSEWORK_ROOT / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((REPO_ROOT / rel).read_bytes())
+            target.write_bytes(payload[rel])
             copied.append(rel)
             print(f"propagate: copied {rel}")
     except OSError as error:
