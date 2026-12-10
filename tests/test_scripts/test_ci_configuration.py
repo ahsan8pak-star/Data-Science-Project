@@ -46,5 +46,6 @@ def test_ci_cd_evaluation_record_exists():
     assert "## Main CI/CD tasks" in evaluation
     assert "## Evaluation criteria" in evaluation
     assert "## GitHub Copilot and OpenCode integration" in evaluation
+    assert "## Worktree integration" in evaluation
     assert "## Free-tier model evaluation" in evaluation
 

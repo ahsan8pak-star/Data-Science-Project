@@ -128,6 +128,38 @@ authority over repository evidence:
   than overreach. The task-to-model guide defines test, verification,
   documentation and whole-repository roles.
 
+## Worktree integration
+
+GitHub Copilot's CLI creates linked worktrees under
+`C:\Users\A.I.M\C.S\copilot-worktrees\<repository>\<session>`, one per agent
+session. The folder is disposable: the 30 November 2026 cleanup removed all
+three then-existing worktrees with nothing lost, because a worktree carries
+no state the repository does not. Two consequences were re-measured on
+10 December 2026 by probing `Data-Science-Project` at `b096f45`:
+
+- **No venv, by design.** Both venvs are gitignored, so a fresh worktree has
+  no interpreter of its own and a bare `python -m pytest` fails for the same
+  reason it does in any other directory. Run the suite with the host
+  checkout's interpreter by absolute path - `.venv-win\Scripts\python.exe`
+  from Windows or `.venv-wsl/bin/python` from WSL.
+- **Restore before the suite.** Git carries neither empty directories nor
+  gitignored fixtures, so the first suite run in a fresh worktree fails
+  `TestReadmeArchitectureTree::test_every_entry_the_tree_claims_exists` on
+  every folder the architecture tree claims. `scripts/restore_clone_content.py`
+  is the fix, and it is the first step both CI pipelines take for the same
+  reason; it is a no-op on a working copy that already has everything.
+
+With those two steps a worktree matches the host: 1579 passed with the one
+conditional skip (`python/sandbox/aim.py`, local-only material no clone or
+worktree can carry) against the host's 1580, in the same minute of runtime.
+The mirror checks hold too, because a linked worktree shares the parent's
+config and remotes - and one first probe run did show three SSH-read skips
+and a seven-minute runtime, which the immediate repeat did not reproduce:
+connection blips, not a worktree defect. What a worktree must never become is
+a second home for edits: a working tree of a mirror is the one thing a mirror
+must not have, so changes belong in the canonical checkout and a worktree is
+for reading and testing.
+
 ## Free-tier model evaluation
 
 The free tier is suitable for routine implementation, but model and route
