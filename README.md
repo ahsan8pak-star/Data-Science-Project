@@ -375,6 +375,7 @@ Data-Science-Project/
 │   └── sandbox/                            # Raw pipeline source data (e.g. aim.csv)
 │
 ├── git_repo_progress/                      # Running records of the project (progress log, retrospective, and session history)
+│   ├── CI_CD_EVALUATION.md                 # CI/CD evaluation and maintenance record: relevance, criteria, automation tasks, Copilot and OpenCode integration
 │   ├── HISTORY_REVIEW.md                   # 22-week retrospective: contributor register, what went well and wrong, evidence-based improvements
 │   └── PROGRESSION.md                      # Narrative record of learning stages, corrections, and AI use
 │
@@ -489,6 +490,7 @@ tracked and states part of the project's structure, rules or progress:
 - `rank_file_scores/FILE_SCORES.md` — ranking results for all 160 tracked Python files.
 - `git_repo_progress/PROGRESSION.md` — narrative record of learning stages; session log now lives in `git_repo_progress/YYYY/YYYY-MM_SESSIONS.md`.
 - `git_repo_progress/HISTORY_REVIEW.md` — 22-week retrospective (WWW/EBI).
+- `git_repo_progress/CI_CD_EVALUATION.md` — CI/CD evaluation and maintenance record (relevance, criteria, GitHub Copilot and OpenCode integration).
 - `NOTES.md` — maintenance journal, study tracks and career direction.
 
 ---
