@@ -4,5 +4,6 @@ ipython
 pywinpty
 colorama
 mypy
+ruff
 
 

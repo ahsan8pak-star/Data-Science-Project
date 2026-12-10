@@ -23,10 +23,10 @@ Declared in `requirements.in` (20 packages):
 
 | Library | Pinned | Purpose |
 | --- | --- | --- |
-| `numpy` | 2.5.4 | Numerical array/matrix core beneath the whole data-science stack |
-| `pandas` | 3.1.0 | Tabular `DataFrame`/`Series` analytics |
+| `numpy` | 2.5.5 | Numerical array/matrix core beneath the whole data-science stack |
+| `pandas` | 3.1.2 | Tabular `DataFrame`/`Series` analytics |
 | `scipy` | 1.18.1 | Scientific computing (stats, linear algebra, optimisation) |
-| `scikit-learn` | 1.9.1 | Machine learning (recommenders, `OutlierCapper` transformer, pipelines) |
+| `scikit-learn` | 1.10.0 | Machine learning (recommenders, `OutlierCapper` transformer, pipelines) |
 | `matplotlib` | 3.11.2 | Plotting and figure generation |
 | `seaborn` | 0.13.2 | Statistical visualisation on top of matplotlib/pandas |
 | `joblib` | 1.6.0 | Model persistence (`.joblib`) and parallel caching |
@@ -35,14 +35,14 @@ Declared in `requirements.in` (20 packages):
 | `requests` | 2.34.2 | HTTP client for scraping and API work |
 | `pygame-ce` | 2.5.8 | Community-edition PyGame: alarm clock, TUI/GUI media players |
 | `qrcode` | 8.2 | QR-code generation (NOTES.md project list) |
-| `pytest` | 9.1.1 | Test runner |
+| `pytest` | 9.2.0 | Test runner |
 | `pytest-cov` | 7.1.0 | Coverage plugin for pytest |
-| `coverage` | 7.17.0 | `coverage[toml]` measurement engine |
-| `torch` | 2.14.1 | Deep-learning framework (PyTorch) for DS/ML experiments |
+| `coverage` | 7.18.0 | `coverage[toml]` measurement engine |
+| `torch` | 2.15.0 | Deep-learning framework (PyTorch) for DS/ML experiments |
 | `beautifulsoup4` | 4.15.0 | HTML/XML parsing for scraping and data collection |
 | `flask` | 3.1.3 | Lightweight web framework for serving models/dashboards |
 | `pillow` | 13.0.0 | Image processing (PIL) for vision/data pipelines |
-| `plotly` | 7.1.0 | Interactive data visualisation |
+| `plotly` | 7.2.0 | Interactive data visualisation |
 
 **Transitive closure** frozen in `requirements.txt`: `certifi`, `charset-normalizer`, `cloudpickle`, `colorama`, `contourpy`, `cycler`, `et-xmlfile`, `fonttools`, `idna`, `iniconfig`, `kiwisolver`, `narwhals`, `packaging`, `pluggy`, `pygments`, `pyparsing`, `python-dateutil`, `six`, `threadpoolctl`, `tzdata`, `urllib3`.
 
@@ -54,16 +54,16 @@ The WSL environment mirrors Tier A at the same versions, plus the machine-learni
 
 | Library | Windows (3.14) | WSL (3.12) | Notes |
 | --- | --- | --- | --- |
-| `torch` | 2.14.1+cpu | 2.14.1+cpu | CPU build on both; CUDA not applicable (no NVIDIA GPU) |
+| `torch` | 2.15.0 | 2.14.1+cpu | CPU build on Windows and CPU-only on WSL; CUDA not applicable (no NVIDIA GPU) |
 | `tensorflow` / `tensorflow-cpu` | not available | 2.21.0 | No Python 3.14 wheel; WSL-only. Bundles `keras` 3.15.1 |
 | `beautifulsoup4` | 4.15.0 | 4.15.0 | shared |
 | `flask` | 3.1.3 | 3.1.3 | shared |
 | `pillow` | 13.0.0 | 13.0.0 | shared |
-| `plotly` | 7.1.0 | 7.1.0 | shared |
-| `numpy` | 2.5.4 | 2.5.4 | shared |
-| `pandas` | 3.1.0 | 3.1.0 | shared |
+| `plotly` | 7.2.0 | 7.1.0 | shared |
+| `numpy` | 2.5.5 | 2.5.4 | shared |
+| `pandas` | 3.1.2 | 3.1.0 | shared |
 | `scipy` | 1.18.1 | 1.18.1 | shared |
-| `scikit-learn` | 1.9.1 | 1.9.1 | shared |
+| `scikit-learn` | 1.10.0 | 1.9.1 | shared |
 | `matplotlib` | 3.11.2 | 3.11.2 | shared |
 | `seaborn` | 0.13.2 | 0.13.2 | shared |
 
@@ -71,16 +71,17 @@ The WSL environment mirrors Tier A at the same versions, plus the machine-learni
 
 ## Tier B — Windows Dev Kits
 
-Declared in `requirements-win_dev.in` (6 packages):
+Declared in `requirements-win_dev.in` (7 packages):
 
 | Library | Pinned | Purpose |
 | --- | --- | --- |
 | `jupyter` | 1.1.1 | Metapackage: JupyterLab + Notebook + Console + Widgets |
 | `ipykernel` | 7.4.0 | Python kernel that executes `.ipynb` notebooks |
-| `ipython` | 9.17.1 | Rich interactive REPL |
-| `pywinpty` | 3.1.0 | **Windows-only** pseudo-terminal bridge (used by `terminado`/Jupyter) |
+| `ipython` | 9.19.1 | Rich interactive REPL |
+| `pywinpty` | 3.1.2 | **Windows-only** pseudo-terminal bridge (used by `terminado`/Jupyter) |
 | `colorama` | 0.4.6 | ANSI colour codes on the Windows console (IPython + qrcode) |
-| `mypy` | 2.4.0 | Static type checker for editor/LSP workflows |
+| `mypy` | 2.4.1 | Static type checker for editor/LSP workflows |
+| `ruff` | 0.17.6 | Fast Python linting and formatting for the development workspace |
 
 **Transitive closure** frozen in `requirements-win_dev.txt`: Jupyter servers/clients (`jupyterlab`, `notebook`, `jupyter-server`, `nbconvert`, `nbclient`, `nbformat`, `jupyter-core`, `jupyter-client`, `tornado`, `pyzmq`, `terminado` ...), REPL internals (`jedi`, `parso`, `prompt-toolkit`, `stack-data`, `asttokens`, `executing`, `pure-eval`, `matplotlib-inline`), web transport (`httpx`, `httpcore`, `anyio`, `h11`), JSON-schema utilities (`jsonschema`, `referencing`, `rpds-py`, `arrow`, `fqdn`, URI/RFC validators), notebook converters (`nbconvert` stack: `bleach`, `soupsieve`, `jinja2`, `mistune`, `pandocfilters`, `beautifulsoup4`, `tinycss2`, `webencodings`, `defusedxml`), security (`argon2-cffi`, `argon2-cffi-bindings`, `cffi`, `pycparser`), mypy support (`mypy-extensions`, `ast-serialize`, `librt`, `pathspec`, `typing-extensions`), and kernel/widget support (`comm`, `debugpy`, `ipywidgets`, `widgetsnbextension`, `jupyterlab-widgets`, `nest-asyncio2`, `traitlets`, `psutil`).
 
@@ -92,14 +93,14 @@ Installed but intentionally **not pinned** in the requirements files (pip itself
 
 | Library | Version | Purpose |
 | --- | --- | --- |
-| `pip` | 26.2.1 | Package installer |
-| `setuptools` | 84.0.0 | `pyproject.toml` build backend |
+| `pip` | 26.3 | Package installer |
+| `setuptools` | 84.2.1 | `pyproject.toml` build backend |
 | `wheel` | 0.48.0 | Wheel archive builder |
-| `pip-tools` | 7.6.2 | pip-compile/pip-sync — legacy curators of the frozen files (now superseded by `requirements_sync.py`) |
+| `pip-tools` | 7.7.0 | pip-compile/pip-sync — legacy curators of the frozen files (now superseded by `requirements_sync.py`) |
 | `pip-review` | 1.3.0 | Check for and apply package upgrades |
 | `build` | 1.6.1 | PEP 517 sdist/wheel builder |
 | `pyproject_hooks` | 1.3.3 | Invokes PEP 517 build backends |
-| `click` | 8.5.0 | CLI framework used by pip-tools/build |
+| `click` | 8.5.1 | CLI framework used by pip-tools/build |
 
 ---
 
