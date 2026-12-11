@@ -1595,15 +1595,17 @@ class TestPytestSkipSitesAreRegistered:
             "must not fail on it",
         ),
         "tests/test_scripts/test_repo_doc_numbers.py": (
-            11,
+            12,
             "two suite-wide test-count claims, which are only meaningful "
             "against a whole-suite collection rather than a targeted run; "
-            "nine in TestMirrorsAreLevel and TestSyncBackupPolicy where a "
-            "mirror is unreachable over SSH, the two mirrors of a pair "
-            "disagree (reported by the level assertion beside them), the "
-            "tip being compared is not in the local object store, or this "
-            "clone has no `backup` remote to inspect because CI clones "
-            "carry origin only. None of the eleven means the repository "
+            "ten in TestMirrorsAreLevel, TestSyncBackupPolicy and "
+            "TestBackupHoldsOnlyCompleteGreenBuilds where a mirror is "
+            "unreachable over SSH, the two mirrors of a pair disagree "
+            "(reported by the level assertion beside them), the tip being "
+            "compared is not in the local object store, this clone has no "
+            "`backup` remote to inspect because CI clones carry origin "
+            "only, or the CI APIs cannot be read to decide whether the "
+            "Backup tip passed. None of the twelve means the repository "
             "is wrong: the count claims are only checkable on a full run, "
             "and a network failure says nothing about the mirrors' "
             "contents",
@@ -1798,6 +1800,15 @@ class TestSyncBackupPolicy:
         Project, or the weekly job could rewrite the public face. The rule
         lives in git config rather than in any tracked file, so a clone - CI's
         among them - has nothing to check and skips.
+
+        [AI, Dec 2026] The `backup` remote is also required to push to *both*
+        Backup mirrors, not merely to something Backup-shaped. It carried one
+        push URL (GitLab) while its fetch URL named GitHub, so `git push
+        backup` reached a single mirror and the script's "on both Backup
+        mirrors" line described a push that had only ever been half applied -
+        GitHub Backup stayed level only because a person pushed it by hand.
+        Requiring the two URLs by name makes that configuration fail the
+        suite instead of succeeding quietly.
         """
         remotes = subprocess.run(
             ["git", "remote"], cwd=REPO_ROOT, capture_output=True, text=True,
@@ -1818,6 +1829,20 @@ class TestSyncBackupPolicy:
         backups = pushurls("backup")
         assert any("Data-Science-Backup" in url for url in backups), (
             f"the backup remote pushes nothing recognisable: {backups}"
+        )
+        absent = [
+            name for name, url in (
+                ("GitHub Backup", "github.com:ahsan8pak-star/"
+                                  "Data-Science-Backup"),
+                ("GitLab Backup", "gitlab.com:ahsan8pak-star/"
+                                  "Data-Science-Backup"),
+            )
+            if not any(url in push for push in backups)
+        ]
+        assert not absent, (
+            f"the backup remote does not push to {absent}: {backups}; a "
+            "weekly sync would report success while that mirror stayed "
+            "behind, and only a hand push could ever have moved it"
         )
         assert not any("Data-Science-Project.git" in url for url in backups), (
             f"the backup remote can push the Project mirrors: {backups}; the "
@@ -2531,4 +2556,127 @@ class TestMirrorsAreLevel:
                 f"{self.WINDOW_DAYS}-day window but inside the "
                 f"{self.LATE_DAYS}-day limit"
             )
+
+
+
+class TestBackupHoldsOnlyCompleteGreenBuilds:
+    """
+    What the two Backup mirrors must hold: a build that finished, and every
+    file of it.
+
+    [AI, Dec 2026] `scripts/sync_backup.py` applies the green-build rule only
+    when it runs, and between weekly runs the Backup has been moved by hand;
+    `TestMirrorsAreLevel` checks age, ancestry and level but never the build.
+    So a red commit, or a commit whose verdict was still being counted,
+    pushed straight to a Backup would pass every assertion the suite has -
+    the gap between "the mirrors agree" and "the mirrors hold something
+    worth recovering from".
+
+    Two claims, both about the Backup tip:
+
+      - it is green on both CIs with no run still in flight: successful,
+        rather than successful so far;
+      - it holds every file: the commit's whole object graph resolves, and
+        the files a recovery copy exists to carry are in the tree.
+
+    The green check deliberately calls the script's own two checkers instead
+    of restating them, so the rule has one definition: if "green" changes,
+    the gate and the guard change together rather than one of them drifting.
+
+    Both skip when nothing can be read, because a CI clone carries `origin`
+    and no SSH credentials and an offline machine is not a defect in the
+    repository. A tip that is red, or a tree that is short, fails.
+    """
+
+    """
+    [AI] 295 tracked files at the time of writing, so a snapshot holding a
+    hundred or fewer has lost something that no amount of green CI explains.
+    The floor exists to catch a truncated or empty tree, which a connectivity
+    check alone would not: an empty tree has no missing objects.
+    """
+    MINIMUM_FILES = 100
+
+    """
+    [AI] The three files no recovery copy is worth having without: the
+    readme a reader opens first, the instructions an agent reads, and the
+    script that would restore the rest.
+    """
+    CANARIES = ("README.md", "AGENTS.md", "scripts/sync_backup.py")
+
+    @staticmethod
+    def _tip():
+        """The Backup pair's common tip, read from either side of the split."""
+        return TestMirrorsAreLevel._mirror_tip(
+            TestMirrorsAreLevel.BACKUP_MIRRORS, "Backup",
+        )
+
+    def test_the_backup_tip_is_green_on_both_cis(self):
+        """
+        The tip must have passed GitHub Actions and the GitLab pipeline, and
+        no run for it may still be in flight.
+
+        A skip rather than a failure when the checks cannot be read: `gh`
+        absent, unauthenticated or rate-limited, and an unreachable GitLab,
+        all say nothing about whether the build passed. What they must never
+        do is read as green - hence the script raising rather than returning
+        False on a failed read, and hence the skip here.
+        """
+        tip = self._tip()
+        try:
+            github_ok = sync_backup._github_green(tip)
+            gitlab_ok = sync_backup._gitlab_green(tip)
+        except (RuntimeError, OSError, ValueError,
+                subprocess.SubprocessError) as error:
+            pytest.skip(f"cannot read both CIs for the Backup tip: {error}")
+        assert github_ok, (
+            f"GitHub Actions has no successful finished run for the Backup "
+            f"tip {tip[:7]}, so the backups hold a build that failed or has "
+            "not finished; move them with scripts/sync_backup.py"
+        )
+        assert gitlab_ok, (
+            f"the GitLab pipeline for the Backup tip {tip[:7]} is not a "
+            "success, so the backups hold a build one CI rejected; move them "
+            "with scripts/sync_backup.py"
+        )
+
+    def test_the_backup_tip_holds_every_file(self):
+        """
+        The snapshot must be complete, not merely present.
+
+        Connectivity first: every tree and blob the commit reaches resolves,
+        which is what "the files are there" means for a clone whose whole
+        purpose is recovery. Then the floor and the canaries, because a
+        complete set of objects says nothing about whether the set is the
+        repository's - an empty tree is perfectly connected. The listing is
+        read from the same object store the push wrote, so a Backup whose
+        files were ever cut short fails here rather than at the moment
+        somebody tries to restore from it.
+        """
+        tip = self._tip()
+        probe = subprocess.run(
+            ["git", "fsck", "--connectivity-only", tip],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+        )
+        assert probe.returncode == 0, (
+            f"the Backup tip {tip[:7]} does not resolve to a complete set of "
+            f"objects: "
+            f"{(probe.stdout + probe.stderr).strip() or 'no detail given'}"
+        )
+        listed = subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", tip],
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+        )
+        assert listed.returncode == 0, (
+            f"cannot list the files of the Backup tip {tip[:7]}"
+        )
+        names = set(listed.stdout.splitlines())
+        missing = [canary for canary in self.CANARIES if canary not in names]
+        assert not missing, (
+            f"the Backup tip {tip[:7]} is missing {missing}, which no "
+            "complete snapshot of this repository can lack"
+        )
+        assert len(names) >= self.MINIMUM_FILES, (
+            f"the Backup tip {tip[:7]} lists only {len(names)} files against "
+            f"a floor of {self.MINIMUM_FILES}: the snapshot is truncated"
+        )
 

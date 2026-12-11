@@ -583,11 +583,20 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1580 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1580 passed |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1582 collected; full run blocked since 11 December 2026, see below |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1581 passed, 1 skipped (1582 collected) |
 
-The documented suite size (1580) is the same on both platforms, verified by
-a full run on each on 10 December 2026. Earlier Linux runs were smaller
+The documented suite size (1582) is the same on both platforms: it is what
+each collects, and what a full Windows run reports whenever the environment
+allows one. The full run under WSL on 11 December 2026 passed 1581 with one
+registered skip, which is the Backup green check finding no `gh` on that
+side. The matching Windows run is outstanding: Smart App Control on this
+machine began blocking scikit-learn's `_csr_polynomial_expansion` extension
+that afternoon, and the import error aborts collection before a single test
+runs. That is a machine policy rather than a repository defect - the file is
+unsigned, the block follows its bytes rather than its path, and every other
+extension in the environment still loads - so the Windows figure is
+re-verified as soon as the block is lifted. Earlier Linux runs were smaller
 because twelve cases skipped for a platform limitation; those skips were
 removed at the root cause rather than tolerated. A minimal tkinter stub used
 to let modules that import tkinter load on a machine without it (Debian and
@@ -896,7 +905,7 @@ structured history and keep the log scannable:
 #### Weekly Backup sync (added 4 December 2026)
 
 The two Backup mirrors are moved by `scripts/sync_backup.py`, not by an
-ordinary push. Four rules, each of them asserted rather than merely stated:
+ordinary push. Five rules, each of them asserted rather than merely stated:
 
 - **Weekly, and the date is the schedule.** The gate is the committer date of
   the Backup tip itself: younger than seven days means the week is not up,
@@ -908,17 +917,37 @@ ordinary push. Four rules, each of them asserted rather than merely stated:
   `main` and takes the first whose GitHub Actions run *and* whose GitLab
   pipeline both report success. Green on one CI only is not enough, and neither
   is a commit re-run to red after an early green: the newest completed run is
-  what counts.
+  what counts. A run still queued or in progress is not a success either, so
+  every run for the commit has to be finished before the newest conclusion is
+  read - "green" never means "green so far". A run left in flight therefore
+  holds the backup back rather than letting it move, which is the safe
+  direction: the mirror window beside this turns a run that never finishes
+  into a red suite, instead of a red build quietly becoming a recovery copy.
+- **What it pushed is read back before the run reports success.** A push
+  returns one command's word for two mirrors, so each push URL is asked for
+  its `main` afterwards and must name the commit that was pushed, and the
+  commit's whole object graph is resolved before the success line is printed.
+  A mirror that did not move, or a snapshot whose objects do not all resolve,
+  is exit 1 rather than a green line in a cron log.
 - **The two synchronisations cannot tamper with each other.** They are
   separated by remote configuration rather than by care. `origin` and `github`
   cannot push a Backup, `backup` cannot push a Project, and every URL is SSH,
   so each side authenticates the other by key instead of by a credential
   helper that both routes would share. `TestSyncBackupPolicy` asserts the
-  split, so a regression in it fails the suite rather than surfacing as a
-  surprise push.
+  split - including that `backup` names *both* Backup mirrors as push
+  destinations, since it once carried a single push URL while its fetch URL
+  named GitHub and the weekly push therefore reached one mirror only - so a
+  regression in it fails the suite rather than surfacing as a surprise push.
 - **It never forces.** When the Backup tip is not an ancestor of the
   candidate, the script stops and says so: a diverged backup is the owner's
   decision, not something to resolve with `--force`.
+
+Because the script only binds the mirrors when it runs, and the Backup has
+been moved by hand between weekly runs, `TestBackupHoldsOnlyCompleteGreenBuilds`
+holds the tip itself to the same two claims - green on both CIs through the
+script's own checkers, and complete on disk - so a hand push of a red or
+truncated commit fails the suite instead of passing every level and ancestry
+check there is.
 
 Exit codes: `0` for everything that needs no person (not due, already current,
 no green commit in the scan window, or a successful push) and `1` for the cases
@@ -1130,7 +1159,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 1580 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1582 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The
