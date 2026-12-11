@@ -583,20 +583,23 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1582 collected; full run blocked since 11 December 2026, see below |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1582 passed |
 | WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1581 passed, 1 skipped (1582 collected) |
 
 The documented suite size (1582) is the same on both platforms: it is what
-each collects, and what a full Windows run reports whenever the environment
-allows one. The full run under WSL on 11 December 2026 passed 1581 with one
-registered skip, which is the Backup green check finding no `gh` on that
-side. The matching Windows run is outstanding: Smart App Control on this
-machine began blocking scikit-learn's `_csr_polynomial_expansion` extension
-that afternoon, and the import error aborts collection before a single test
-runs. That is a machine policy rather than a repository defect - the file is
-unsigned, the block follows its bytes rather than its path, and every other
-extension in the environment still loads - so the Windows figure is
-re-verified as soon as the block is lifted. Earlier Linux runs were smaller
+each collects, and what each full run reports. The full run under WSL on 11
+December 2026 passed 1581 with one registered skip, which is the Backup
+green check finding no `gh` on that side; the full run on Windows passed
+1582 the same day, re-verified later on 11 December 2026 at 1582 passed in
+127.48s and again through the CI coverage entry point at 1582 passed in
+145.6s. Smart App Control on this machine had begun blocking scikit-learn's
+`_csr_polynomial_expansion` extension that afternoon, aborting collection
+before a single test runs - a machine policy rather than a repository
+defect: the file is unsigned, the block follows its bytes rather than its
+path, and every other extension in the environment still loads. The block
+lifted the same afternoon with no intervention recorded here, and the full
+Windows run passed immediately after, so the incident is history rather
+than a standing caveat. Earlier Linux runs were smaller
 because twelve cases skipped for a platform limitation; those skips were
 removed at the root cause rather than tolerated. A minimal tkinter stub used
 to let modules that import tkinter load on a machine without it (Debian and
