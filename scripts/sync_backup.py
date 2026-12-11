@@ -24,9 +24,11 @@ pipeline list is public and needs no token. Exit codes: 0 for everything that
 needs no person - not due, already current, no green commit in the scan
 window, or a successful push; 1 for the cases that do need one - an
 unreadable remote, a refused push, or any call that failed outright, because a
-diverged backup is a decision for the owner and this script never forces; and
-130 when it is stopped by hand. Every failure is reported as one line on
-stderr rather than as a traceback, so a cron log stays readable.
+diverged backup is a decision for the owner and this script never forces. A
+push is also re-read from each Backup push URL before it is reported, so a
+mirror that did not move is exit 1 rather than a green line, and 130 when it
+is stopped by hand. Every failure is reported as one line on stderr rather
+than as a traceback, so a cron log stays readable.
 """
 
 import argparse
@@ -69,7 +71,14 @@ def _git(*args):
 
 
 def _head(remote):
-    """The remote's main SHA over SSH, or None when it cannot be read."""
+    """
+    The main SHA of a remote name or of a push URL, or None if unreadable.
+
+    Both spellings are accepted because the check after a push has to ask
+    each push URL on its own: one `git push` to a remote carrying two URLs
+    reports from a single command, and "both mirrors moved" is only a fact
+    once each has been read back separately.
+    """
     try:
         result = subprocess.run(
             ["git", "ls-remote", remote, PROJECT_MAIN],
@@ -82,6 +91,80 @@ def _head(remote):
         return None
     parts = result.stdout.split()
     return parts[0] if parts else None
+
+
+def _push_urls(remote):
+    """
+    The URLs `git push <remote>` actually writes to, in order.
+
+    `pushurl` first and the fetch URL only as a fallback: a remote declared
+    with push URLs pushes to those alone, while a remote declared with a
+    single URL pushes to it, and a helper that returned nothing for the
+    second case would leave the verification below silently checking no
+    mirror at all - a guard that cannot fail is worse than no guard.
+    """
+    for key in ("pushurl", "url"):
+        result = subprocess.run(
+            ["git", "config", "--get-all", f"remote.{remote}.{key}"],
+            cwd=REPO_ROOT, capture_output=True, text=True,
+            timeout=CALL_TIMEOUT,
+        )
+        urls = result.stdout.split()
+        if result.returncode == 0 and urls:
+            return urls
+    return []
+
+
+def _verify_push(candidate, urls):
+    """
+    Every push URL's `main`, read back and compared with what was pushed.
+
+    Raises RuntimeError: a push that reached one mirror and not the other is
+    the half-applied push the mirror guard exists to catch, and finding it
+    here - before the run is reported as a success - is what makes the log
+    say "verified" rather than "pushed". An unreadable URL is the same
+    failure as a wrong one, because neither proves the mirror moved.
+    """
+    if not urls:
+        raise RuntimeError(
+            f"the {BACKUP_REMOTE} remote declares no push URL, so there is "
+            "nothing the push could be verified against"
+        )
+    tips = {}
+    for url in urls:
+        tip = _head(url)
+        if tip is None:
+            raise RuntimeError(
+                f"cannot read main from {url} after the push, so the mirror "
+                "is unverified"
+            )
+        tips[url] = tip
+    wrong = {url: tip for url, tip in tips.items() if tip != candidate}
+    if wrong:
+        detail = ", ".join(
+            f"{url} holds {tip[:7]}" for url, tip in wrong.items()
+        )
+        raise RuntimeError(
+            f"{detail} after a push of {candidate[:7]}; the mirrors are "
+            "split, which needs a person rather than a retry"
+        )
+    return tips
+
+
+def _objects_present(sha):
+    """
+    True when every object the commit's tree reaches resolves locally.
+
+    Connectivity rather than a full `git fsck`: dangling objects are the
+    normal debris of old fetches and are not a defect, while a missing blob
+    or tree is exactly what "the files are complete" must mean. The commit
+    is named as the root, so only what that snapshot needs is checked.
+    """
+    probe = subprocess.run(
+        ["git", "fsck", "--connectivity-only", sha],
+        cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
+    )
+    return probe.returncode == 0
 
 
 def _ensure_object(sha):
@@ -144,17 +227,29 @@ def _is_ancestor(ancestor, descendant):
 
 def _github_green(sha):
     """
-    True when the newest completed Actions run for the commit succeeded.
+    True when every Actions run for the commit finished, and the newest won.
 
-    Newest completed run rather than any run: a commit re-run to red after
-    an early green is red, and the backup must not take it.
+    Two rules rather than one. The newest completed run decides, so a commit
+    re-run to red after an early green is red; and no run may still be
+    queued or in progress, so a commit whose verdict is not in yet is not a
+    successful build. Reading "newest completed" alone would call a commit
+    green while its own re-run was still running - green so far, which is
+    the one word a repository whose job is to be recoverable cannot afford.
+
+    A run left in flight holds the backup back rather than letting it move,
+    which is the safe direction: the mirror window beside this turns a run
+    that never finishes into a red suite, instead of a red build quietly
+    becoming a recovery copy.
     """
     result = subprocess.run(
         [
             "gh", "api", f"repos/{PROJECT_SLUG}/actions/runs?head_sha={sha}",
             "--jq",
-            '[.workflow_runs[] | select(.status == "completed")] '
-            "| sort_by(.created_at) | last | .conclusion",
+            "[.workflow_runs[]] | "
+            'if length == 0 then "none" '
+            'elif all(.status == "completed") then '
+            "(sort_by(.created_at) | last | .conclusion) "
+            'else "pending" end',
         ],
         cwd=REPO_ROOT, capture_output=True, text=True,
         timeout=CALL_TIMEOUT,
@@ -310,13 +405,33 @@ def main(argv=None):
         )
         return 1
 
+    """
+    The push returned success, which is one command's word for two mirrors
+    and no word at all for the files. Each URL is read back and the commit's
+    whole object graph is resolved, so the line below reports what was
+    checked rather than what was attempted.
+    """
+    try:
+        urls = _push_urls(BACKUP_REMOTE)
+        tips = _verify_push(candidate, urls)
+        if not _objects_present(candidate):
+            raise RuntimeError(
+                f"not every object of {candidate[:7]} resolves locally, so "
+                "the snapshot the backups were sent cannot be called "
+                "complete"
+            )
+    except (RuntimeError, subprocess.SubprocessError, OSError) as error:
+        print(f"sync_backup: {error}", file=sys.stderr)
+        return 1
+
     subprocess.run(
         ["git", "fetch", BACKUP_REMOTE],
         cwd=REPO_ROOT, capture_output=True, timeout=CALL_TIMEOUT,
     )
     print(
-        f"sync_backup: {backup_sha[:7]} -> {candidate[:7]} on both Backup "
-        "mirrors (GitHub Backup and GitLab Backup)"
+        f"sync_backup: {backup_sha[:7]} -> {candidate[:7]} verified on all "
+        f"{len(tips)} Backup push URLs with every object present: "
+        f"{', '.join(tips)}"
     )
     return 0
 
