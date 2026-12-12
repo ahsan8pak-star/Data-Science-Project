@@ -9,7 +9,7 @@ Markdown reference: [Markdown Cheat Sheet](https://www.markdownguide.org/cheat-s
 ## Completed Tasks
 
 - CLI Commands from **Powershell/CMD (mainly used)** and **Ubuntu/Linux (eventually will come later on in main projects)**
-- Git Version Control from **GitHub & GitLab (both of them synchronized with VSC as a 'middle man')** and **Git Bash (rarely used)**
+- Git Version Control from **GitHub & GitLab (both of them synchronised with VSC as a 'middle man')** and **Git Bash (rarely used)**
 
 *The rest of the tasks are categorised into its own subheadings respectively below:*
 
@@ -54,12 +54,12 @@ All fundamental and applied topics learnt in their respective folder, known as `
 | Constructors                       | **`def __init__ (self)` -> `self.variable == variable` and printing the objects within the class itself**                                                                  |
 | Inheritance                        | **Combination of the classes, methods and constructors and derived the basic definitions to grasp its full use and applications**                                          |
 | Multiple & Multi-Level Inheritance | **Extension of inheritance with applied child and parent classes, its methods, attributes and functions all intertwined / interconnected to each other**                   |
-| Abstract Classes                   | **Applied classes of non - instantitated rules to understand its own functions through parent and child classes**                                                          |
+| Abstract Classes                   | **Applied classes of non - instantiated rules to understand its own functions through parent and child classes**                                                           |
 | `super()`                          | **Applied constructors of `def __init__(self,...)` -> `super().__init__(...)`**                                                                                            |
-| Polymorphism                       | **Fundamental OOP concept. *Go to **Inheritence** as reference***                                                                                                          |
+| Polymorphism                       | **Fundamental OOP concept. *Go to **Inheritance** as reference***                                                                                                          |
 | Aggregation                        | **"Has-a" relationship -> refers 'independent' classes**                                                                                                                   |
 | Composition                        | **"Owns-a" relationship. Uses 'components' (dependents) to represent a composite object (independent)**                                                                    |
-| Nested Classes                     | **Similar to `Nested Loops` in `Imperative Programming`. *Go towards `Inheritence` for more fundamental reasons***                                                         |
+| Nested Classes                     | **Similar to `Nested Loops` in `Imperative Programming`. *Go towards `Inheritance` for more fundamental reasons***                                                         |
 | Static Methods                     | **Alternative to `Instance Methods`. *Go to `Nested Loops` for further context***                                                                                          |
 | Class Methods                      | **Alternative to `Static Methods`. *Go to `Nested Classes` and `Static Methods` for further context***                                                                     |
 | Magic Methods                      | **Branch of `Class Methods` and `Constructors`. *Refer to `Nested Classes` for further context***                                                                          |
@@ -110,10 +110,10 @@ All python files have been made into their respective folders from each programm
 
 | File Name                | Topics Covered                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
-| Fahrenheit & Celcius     | **Function fundamentals with basic conditional loops**                                   |
+| Fahrenheit & Celsius     | **Function fundamentals with basic conditional loops**                                   |
 | Phone Number Converter   | **`match case` function & conditional loops**                                            |
 | Roman Numerals Converter | **Conditional loops, `input()` functions, `match cases` fundamentals & exception rules** |
-| Time Coverter            | **Fundamental `match cases`, including error catching within conditional loops**         |
+| Time Converter           | **Fundamental `match cases`, including error catching within conditional loops**         |
 | Weight Converter         | **Conditional logic integration**                                                        |
 
 ---
@@ -152,7 +152,7 @@ All python files have been made into their respective folders from each programm
 | Compound Debt Calculator      | **Mathematical formulas in relation to `Compound Interest Rate`, including fundamental conditional loops**                            |
 | Compound Interest Rate        | **Mathematical formulas, including fundamental conditional loops, `try-except` error catching and f-strings**                         |
 | Cosine Rule                   | **Advanced Mathematical functions**                                                                                                   |
-| Euclidean Distance Calculator | **Applied mathematical functions thorugh user `input()` and an example case to check its functionality and durability**               |
+| Euclidean Distance Calculator | **Applied mathematical functions through user `input()` and an example case to check its functionality and durability**               |
 | Gradient Calculator           | **Mathematical functions for calculating graphical slopes and gradients**                                                             |
 | Perimeter of Triangle         | **Basic mathematical functions with user `input()`**                                                                                  |
 | Pythagoras Theorem            | **Advanced Mathematical functions**                                                                                                   |
@@ -190,11 +190,11 @@ All python files have been made into their respective folders from each programm
 | Food Menu                  | **Dictionaries and/or sets and applied conditional loops**                                                                                                                         |
 | Food Script Example        | **Exposes `favourite_food` for import and a content-named `show_food_script()` entry with a `__main__` guard**                                                                     |
 | Grade Boundary Calculator  | **Integers with conditional `if-else` loops**                                                                                                                                      |
-| Hour Clock                 | **Fundamental `import time` and scaling it up to its real world resemblence through previous files made on such**                                                                  |
+| Hour Clock                 | **Fundamental `import time` and scaling it up to its real world resemblance through previous files made on such**                                                                  |
 | Input / Output CSVs        | *Go to `File Handling` for more*                                                                                                                                                   |
 | Input / Output JSONs       | *Go to `File Handling` for more*                                                                                                                                                   |
 | Input / Output / Test TXTs | *Go to `File Handling` for more*                                                                                                                                                   |
-| LeapYear                   | **Basic Mathematical functions under conditional loops**                                                                                                                           |
+| Leap Year                  | **Basic Mathematical functions under conditional loops**                                                                                                                           |
 | Math File                  | **Fundamental `import` modules and basic printing various cases**                                                                                                                  |
 | Math Module                | **Fundamental created `import` modules and basic mathematical functions**                                                                                                          |
 | Minute Time                | **Fundamental `import time` and basic scaling from its previous file to test its functionality**                                                                                   |
@@ -207,7 +207,7 @@ All python files have been made into their respective folders from each programm
 | Reverse List Program       | **Fundamental list manipulation via slicing and comprehensions, applied type validation using `all()` method, and conditional string formatting.**                                 |
 | Seconds Countdown          | **Fundamental `import time` under its essential `def` function including f-string methods to present it accurately**                                                               |
 | Shipping Label             | **Foundational `xArgs` and `xKwargs`, applied dictionaries, and walrus operator (`:=`) under a specific for conditional loop as well as string methods being applied throughout.** |
-| Shopping Cart              | **Fundamental lists under a function within a `for` conditoinal loop, including `try-except` error catching and f-string methods.**                                                |
+| Shopping Cart              | **Fundamental lists under a function within a `for` conditional loop, including `try-except` error catching and f-string methods.**                                                |
 | Square                     | **`pow(x, y)` == `**`**                                                                                                                                                            |
 | Subtract                   | **`-` -> Subtraction**                                                                                                                                                             |
 | Symbol Generator           | **Fundamental nested loops with user `input()`s, `try-except` error catching and conditional loops.**                                                                              |
