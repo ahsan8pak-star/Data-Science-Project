@@ -35,11 +35,11 @@ def validate(card_num):
     reversed_card = card_num[::-1]
 
     # Step 2: Add digits in odd places
-    for x in reversed_card[::2]: # Start at index 0 in every 2 indexs
+    for x in reversed_card[::2]: # Start at index 0 in every 2 indices
         sum_odd_digits += int(x)
 
     # Step 3: Double every second digit
-    for x in reversed_card[1::2]: # Index 1 (2nd digit) at evert 2 indexs
+    for x in reversed_card[1::2]: # Index 1 (2nd digit) at every 2 indices
         x = int(x) * 2
 
         if x >= 10: # If Double Digit Number
