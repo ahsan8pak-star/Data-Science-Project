@@ -48,7 +48,7 @@ result = "" # Starts with an empty string
 for digit in phone: # Iterates through each validated digit in the string
 
     word = num(int(digit)) # calls the function directly
-    result += word + " " # Seperates the "words"
+    result += word + " " # Separates the "words"
 
 print("Word:", result) # outputs the words of that phone number
 
