@@ -39,7 +39,7 @@ while EXP < 100: # Game's goal and the only condition to start playing
             if guess < answer:
                 print("Guess higher") # when the guess is lower than the answer
             else:
-                print("Guess lower") # when the guess is higher than expcted
+                print("Guess lower") # when the guess is higher than expected
 
     if attempts == 0:
         print(f"Unlucky. It was {answer}. You were {100 - EXP} EXP away.")
