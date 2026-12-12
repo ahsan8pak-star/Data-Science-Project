@@ -233,7 +233,7 @@ if is_admin != False: # NONE has to be true, meaning it's literally the opposite
 
 """
 Expected Output: "Access Granted!"
-Actual Ouput:    "Access Granted!"
+Actual Output:    "Access Granted!"
 Reason: This means is_admin HAS to be True since NOT False == True
 """
 
@@ -424,7 +424,7 @@ for char in name:
 # Actual Output:
 # A | I | M
 
-# Reason: Using for loop iterates every 'char(acter)' under the 'word' 'name'
+# Reason: Using for loop iterates every 'character' under the 'word' 'name'
 # end= " | " -> two spaces in between the character symbol '|' i.e. prints in the same single line
 
 # LISTS
