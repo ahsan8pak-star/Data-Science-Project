@@ -106,7 +106,7 @@ for employee in employee_list:
     print(f"| {employee:<{max_len}} |")
 print("-" * total_width) # Dynamic bottom border matching total_width
 
-print("\n" + "=" * 45 + "\n") # Line seperator via TUI Display
+print("\n" + "=" * 45 + "\n") # Line separator via TUI Display
 
 # Organisation Inputs
 organisation = Organisation("NHS", "Non-Profit")
