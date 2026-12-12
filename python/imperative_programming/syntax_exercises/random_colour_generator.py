@@ -25,7 +25,7 @@ def random_colours():
     colour_type = input("Enter your choice: ").strip().lower()
 
     print(f"\nGenerating {max_num} random colour(s):")
-    print("-" * 30) # TUI Separater Line
+    print("-" * 30) # TUI Separator Line
 
     for _ in range(max_num):
         match colour_type:
