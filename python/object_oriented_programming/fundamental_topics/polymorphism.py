@@ -10,7 +10,7 @@ bodies use pass and can never be invoked, so those lines are a documented cap.
 
 # Two ways to achieve this:
 
-# 1) Inheritence -> An Object treated the same type as a parent class
+# 1) Inheritance -> An Object treated the same type as a parent class
 # 2) "Duck Typing" -> Object must have necessary attributes / methods
 
 # Type 1 of Polymorphism, based from super.py and abstract_classes.py
