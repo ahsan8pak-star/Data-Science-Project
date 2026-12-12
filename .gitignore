@@ -232,7 +232,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# C++ / MinGW / MSYS2 artifacts
+# C++ / MinGW / MSYS2 artefacts
 *.cc
 *.exe
 *.out
@@ -317,11 +317,11 @@ cmake-build-release/
 *.png
 *.svg
 
-# Requirements files are source config, not generated artifacts
+# Requirements files are source config, not generated artefacts
 !requirements*.txt
 !requirements*.in
 
-# Root-level generated artifacts and placeholders left on disk by tests
+# Root-level generated artefacts and placeholders left on disk by tests
 /.gitkeep
 /output.csv
 /output.json
