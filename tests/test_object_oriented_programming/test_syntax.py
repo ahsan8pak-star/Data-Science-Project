@@ -1005,22 +1005,20 @@ class TestRestaurant:
     FILE = f"{FOLDER}/restaurant.py"
 
     def test_indian_restaurant_details(self):
-
-        # Note: the source's own typo "Resturant" is preserved verbatim
         _, out = run_script(self.FILE)
-        assert "Resturant: Spice of India (Indian)" in out
+        assert "Restaurant: Spice of India (Indian)" in out
         assert "Location: London" in out
         assert "Menu: Butter Chicken, Naan Bread, Biryani" in out
 
     def test_chinese_restaurant_details(self):
         _, out = run_script(self.FILE)
-        assert "Resturant: Dragon's Delight (Chinese)" in out
+        assert "Restaurant: Dragon's Delight (Chinese)" in out
         assert "Location: Manchester" in out
         assert "Menu: Kung Pao Chicken, Fried Rice, Dim Sum" in out
 
     def test_japanese_restaurant_details(self):
         _, out = run_script(self.FILE)
-        assert "Resturant: Sakura Sushi (Japanese)" in out
+        assert "Restaurant: Sakura Sushi (Japanese)" in out
         assert "Location: Birmingham" in out
         assert "Menu: Miso Soup, Sashimi, Ramen" in out
 

@@ -27,7 +27,7 @@ class Restaurant:
 
         return (
             f"\n{'=' * (width + 4)}\n"
-            f"| {f'Resturant: {self.name} ({self.cuisine_type})': <{width}} |\n"
+            f"| {f'Restaurant: {self.name} ({self.cuisine_type})': <{width}} |\n"
             f"| {f'Location: {self.location}': <{width}} |\n"
             f"| {f'{self.menu.display_menu()}': <{width}} |\n"
             f"{'=' * (width + 4)}"
