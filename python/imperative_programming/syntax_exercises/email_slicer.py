@@ -25,7 +25,7 @@ def slice_email(email):
 if __name__ == "__main__":
     while True: # While the program is running
         try: # main code
-            email = input("Enter your email (or 'q' to quit): ").strip() # prevents accidental <ENTER> imputs
+            email = input("Enter your email (or 'q' to quit): ").strip() # prevents accidental <ENTER> inputs
 
 
             # Catch empty inputs safely before indexing to prevent IndexError
