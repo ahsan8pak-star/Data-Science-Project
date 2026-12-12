@@ -44,6 +44,6 @@ except ValueError:
 
 except KeyboardInterrupt:
     print("\nWe apologise for any inconvenience.")
-    print("We reccomend that you enter your answers quickly.")
+    print("We recommend that you enter your answers quickly.")
     print("Thank you for reading. Run the program again.")
 
