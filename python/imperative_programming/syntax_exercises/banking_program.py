@@ -45,7 +45,7 @@ def deposit():
 def withdraw(balance):
 
     try:
-        amount = float(input("\nEnter Withdrawl: "))
+        amount = float(input("\nEnter Withdrawal: "))
 
         if amount > balance:
             insufficient_funds = amount - balance
