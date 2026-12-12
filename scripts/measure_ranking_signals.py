@@ -42,7 +42,7 @@ HARDCODED_NUMBER = re.compile(r"=\s*-?\d+\.?\d*\s*(#.*)?$")
 HARDCODED_PATH = re.compile(r"=\s*[\"'][A-Za-z]:[\\/]|[\"']/Users/|[\"']C:\\\\")
 AMERICANISM = re.compile(
     r"\b(color|behavior|organize|analyze|labeled|center|initializer|"
-    r"customize|recognize|realize|defense|licence)\w*\b", re.I
+    r"customize|recognize|realize|defense)\w*\b", re.I
 )
 
 
