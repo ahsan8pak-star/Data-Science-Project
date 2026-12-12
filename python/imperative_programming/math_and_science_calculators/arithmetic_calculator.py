@@ -22,7 +22,7 @@ def arithmetic(num1, op, num2):
 
         case "/":
             if num2 == 0:
-                return "Error: Undefined. You can't divide anything by 0." # return allows the function to retrive the value rather than print() -> program crash
+                return "Error: Undefined. You can't divide anything by 0." # return allows the function to retrieve the value rather than print() -> program crash
 
             else:
                 return num1 / num2
