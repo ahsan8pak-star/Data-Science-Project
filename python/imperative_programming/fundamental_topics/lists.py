@@ -1,6 +1,6 @@
 """Lists Indexing"""
 
-# [START : END : STEP] -> Ordered, Changable and can include Duplicate items.
+# [START : END : STEP] -> Ordered, Changeable and can include Duplicate items.
 
 
 names = ["Ahsan", "Yahya", "Matthew", "Ahnaf", "Hamza"]
@@ -159,7 +159,7 @@ for duplicate in duplicates:
 print(uniques)
 
 
-""" Find Max iten in the list """
+""" Find Max item in the list """
 
 items = [3, 6, 2, 8, 4, 9]
 
