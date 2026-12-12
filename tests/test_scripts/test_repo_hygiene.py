@@ -48,7 +48,7 @@ class TestCwdRelativeArtefactsAreIgnored:
         assert _is_ignored(name), (
             f"{name} is written into the CWD by a script and is not in "
             f".gitignore, so a `git add .` after running the benchmark would "
-            f"commit it. Add /{name} to the root-artifacts section."
+            f"commit it. Add /{name} to the root-artefacts section."
         )
 
     @pytest.mark.parametrize("name", ARTEFACTS)
