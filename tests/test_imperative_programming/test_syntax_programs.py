@@ -646,12 +646,12 @@ class TestFileReader:
 
     def test_permission_denied_reports_authorisation_errors(self):
         """
-        PermissionError from every open leaves the json/csv readers on the
-        auth-fail branch; txt lacks that handler, hence only 2 "Authroised"
-        messages plus the modern "Authorised" spelling for json.
+        PermissionError from every open hits a handler in all three readers
+        (txt, json, csv), so the same modern "Authorised" message prints
+        three times.
         """
         _, out = run_script(self.FILE, patches=[patch("builtins.open", side_effect=PermissionError("denied"))])
-        assert out.count("Administrative / Authroised Users Only!") == 2
+        assert out.count("Administrative / Authorised Users Only!") == 3
         assert "Administrative / Authorised Users Only!" in out
 
 

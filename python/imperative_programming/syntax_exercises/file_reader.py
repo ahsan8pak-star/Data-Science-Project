@@ -15,7 +15,7 @@ except FileNotFoundError:
     print("\nError: File Not Found.\nCheck Directory Path.")
 
 except PermissionError:
-    print("\nAdministrative / Authroised Users Only!")
+    print("\nAdministrative / Authorised Users Only!")
 
 
 """ .json file """
@@ -35,7 +35,7 @@ except FileNotFoundError:
     print("\nError: File Not Found.\nCheck Directory Path.")
 
 except PermissionError:
-    print("\nAdministrative / Authroised Users Only!")
+    print("\nAdministrative / Authorised Users Only!")
 
 
 """ .csv file """
