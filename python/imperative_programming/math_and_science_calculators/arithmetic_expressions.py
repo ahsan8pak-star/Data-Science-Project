@@ -45,7 +45,7 @@ def format_result(op, result):
 def calculate():
     try:
         print("\n========================")
-        print(" ARITHMETIC EXPERSSIONS ")
+        print(" ARITHMETIC EXPRESSIONS ")
         print("========================\n")
         print("<================>")
         print("<  MENU   GUIDE  >")

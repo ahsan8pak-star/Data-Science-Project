@@ -571,7 +571,7 @@ class TestArithmeticExpressions:
     def test_menu_banner_and_results_header_shown(self):
         inputs = ["8", "6"]
         _, out = run_script(self.FILE, inputs=inputs)
-        assert "ARITHMETIC EXPERSSIONS" in out  # matches the source's own typo verbatim
+        assert "ARITHMETIC EXPRESSIONS" in out  # matches the source's own banner verbatim
         assert "RESULTS" in out
 
 
