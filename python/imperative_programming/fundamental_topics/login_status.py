@@ -29,7 +29,7 @@ def check_access_status(is_student, is_admin, is_new, is_regular, is_online):
 
         # Bug preserved: missing == "T" on first operand (is_new[0].upper() returns "T"/"F" - both truthy)
         elif is_new[0].upper() and is_regular[0].upper() == "T":
-            choice = get_boolean_answer("Accident or Intented? (A/I) ")
+            choice = get_boolean_answer("Accident or Intended? (A/I) ")
 
             if choice[0].upper() == "A":
                 print("No problem. Try Again.")
