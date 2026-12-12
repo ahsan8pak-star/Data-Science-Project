@@ -6,7 +6,7 @@ the gallows as the remaining lives shrink. Lives are the loop condition, which
 is why a correct guess neither advances nor ends the turn.
 """
 
-import random # essential to randomly get the words within its oen word back
+import random # essential to randomly get the words within its own word back
 
 hangman_art = {0: ("   ",
                    "   ",
