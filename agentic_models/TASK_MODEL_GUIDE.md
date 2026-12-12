@@ -43,10 +43,10 @@ high. A model with no selectable variant runs at a fixed reasoning effort.
 | Nemotron 3.5 Lightning Free | *(none — fixed)* | Output ceiling equals its window (262,144). |
 | Nemotron 3 Ultra Free | *(none — fixed)* | 128K output ceiling caps long patches. |
 | MiMo-V2.6-Flash Free | *(none — fixed)* | 200K / 32K; mechanical text only. |
-| Fledge Alpha Free | `low` → `high` → `max` | Not in the current Zen catalog (see §6). |
-| Ling 3.0 Flash Fin Free | `high` (observed) | Not in the current Zen catalog (see §6). |
-| Ling 3.1 Flash Free | `high` (observed) | Not in the current Zen catalog (see §6). |
-| MiMo-V2.5 Free | *(none — fixed)* | Not in the current Zen catalog (see §6). |
+| Fledge Alpha Free | `low` → `high` → `max` | Not in the current Zen catalogue (see §6). |
+| Ling 3.0 Flash Fin Free | `high` (observed) | Not in the current Zen catalogue (see §6). |
+| Ling 3.1 Flash Free | `high` (observed) | Not in the current Zen catalogue (see §6). |
+| MiMo-V2.5 Free | *(none — fixed)* | Not in the current Zen catalogue (see §6). |
 
 **How to read a level.** `low`/`minimal` is for mechanical, well-specified work
 where thinking is overhead. `high` is the default for most tasks. `xhigh`/`max`
@@ -97,9 +97,9 @@ trial endpoints, Muse Spark trains future Meta models on prompts, and Big
 Pickle, Fledge Alpha, both MiMos and both Lings may train on free-period data.
 Rule 6 already forbids putting `.env` in a prompt on any model.
 
-## 6. Catalog status — confirm via `/models`
+## 6. Catalogue status — confirm via `/models`
 
-The Zen catalog is live and changes. As of 14 October 2026 it lists 85 models,
+The Zen catalogue is live and changes. As of 14 October 2026 it lists 85 models,
 of which the free set is: Big Pickle, Cat Jam Free, LongCat 2.5 Preview Free,
 MiMo-V2.6-Flash Free, Muse Spark 1.3 Contributor Free, Nemotron 3.5 Lightning
 Free, Space Bunny Free, Step 5 Preview Free and Jev 1.13 Free.
@@ -108,7 +108,7 @@ Free, Space Bunny Free, Step 5 Preview Free and Jev 1.13 Free.
 free list:** `nemotron-3-ultra-free`, `fledge-alpha-free`,
 `ling-3.0-flash-fin-free`, `ling-3.1-flash-free` and `mimo-v2.5-free`. They
 appear in `AGENTS.md` and `MODEL_ALLOWANCE.md` and in the recorded usage
-table, so the rotation docs have drifted from the live catalog. Confirm what
+table, so the rotation docs have drifted from the live catalogue. Confirm what
 your console actually offers with `/models` before relying on this guide, and
 treat a missing model as a reason to pick the next-best row in §3, not as a
 reason to force a removed route.
@@ -128,7 +128,7 @@ models: Big Pickle, DeepSeek V4.1 Flash, Flint 40B, Hy4 flash, Iceman,
 Jev 1.13, MiMo-V2.6-Flash, Nemotron 3.5 Lightning, Nemotron 3.5 Super VL,
 Seaglass Alpha, SubQ Savant 1.4, Tidepool Alpha and Tinsel Alpha. Against
 the rotation of fourteen this leaves **eight of the original twelve absent
-from the catalog** - `space-bunny-free`, `longcat-2.5-preview-free`,
+from the catalogue** - `space-bunny-free`, `longcat-2.5-preview-free`,
 `beam-free`, `nemotron-3-ultra-free`, `fledge-alpha-free`,
 `ling-3.0-flash-fin-free`, `ling-3.1-flash-free` and `mimo-v2.5-free` -
 with `muse-spark-1.3` present but disabled, so only five of the fourteen
