@@ -75,9 +75,9 @@ print(help(capitals))
 print(capitals.get("Japan"))
 
 if capitals.get("Russia"):
-    print("Captial Exists!")
+    print("Capital Exists!")
 else:
-    print("Non-Existant Capital!")
+    print("Non-Existent Capital!")
 
 capitals.update({"Germany": "Berlin"})
 # {"USA": "Washington D.C.", "India": "New Delhi", "China": "Beijing", "Russia": "Moscow", "Germany": "Berlin"}

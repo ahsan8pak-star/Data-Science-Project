@@ -160,8 +160,8 @@ class TestDictionaries:
 
     def test_capitals_russia_exists_check(self):
         _, out = run_script(self.FILE)
-        assert "Captial Exists!" in out
-        assert "Non-Existant Capital!" not in out
+        assert "Capital Exists!" in out
+        assert "Non-Existent Capital!" not in out
 
     def test_capitals_get_missing_key_returns_none_marker(self):
         _, out = run_script(self.FILE)
@@ -1174,7 +1174,7 @@ class TestLoginStatus:
 
         """
         [AI-authored fix] The second [0] index in the script, on the
-        "Accident or Intented?" answer, crashed the same way and had no
+        "Accident or Intended?" answer, crashed the same way and had no
         test at all. Reaching it needs the elif to be taken, so the
         answers are chosen to get there: online, not a student, and both
         new and a regular student.
