@@ -76,7 +76,7 @@ if is_online == True:
         print("Stop Lying, or you will be kicked out.")
 
     elif is_new and is_regular == True:
-        choice = input("Accident or Intented? (A/I) ")
+        choice = input("Accident or Intended? (A/I) ")
 
         if choice[0].upper() == "A":
             print("No problem. Try Again.")
