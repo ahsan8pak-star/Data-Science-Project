@@ -72,7 +72,7 @@ def address(**location): # KWARGS -> allows passing multiple KEYWORD arguments
 
     # ( ** ) -> Unpacking operator for KWARGS.
 
-    for key, value in location.items(): # Every Keyword arguement as keys and values respectively of the variable 'kwargs'
+    for key, value in location.items(): # Every Keyword argument as keys and values respectively of the variable 'kwargs'
         print(f"{key}: {value}") # print every item sequentially in the format of keys and values respectively
         # Acts as a dictionary
 
@@ -93,7 +93,7 @@ Berkshire
 
 """
 
-print(type(address)) # Ouput: <class 'function'>
+print(type(address)) # Output: <class 'function'>
 
 # In-Built Functions Guide
 print(help('keywords')) # Shows all the keywords in Python.
