@@ -31,7 +31,7 @@ library = Library("London Museum Library")
 book1 = Book("Alex Rider: Stormbreaker", "Anthony Horowitz")
 book2 = Book("Harry Potter: The Philosopher Stone", "J.K Rowling")
 book3 = Book("The Great Gatsby", "F.Scott Fitzegerald")
-book4 = Book("The Hobbit", "J.R.R Tolkein")
+book4 = Book("The Hobbit", "J.R.R Tolkien")
 
 library.add_book(book1)
 library.add_book(book2)
@@ -39,7 +39,7 @@ library.add_book(book3)
 library.add_book(book4)
 
 print(library.name)
-print("-" * 21) # Line Seperator for Library name and its books below
+print("-" * 21) # Line Separator for Library name and its books below
 
 for book in library.list_book():
     print(book)

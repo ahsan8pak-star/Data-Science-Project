@@ -102,7 +102,7 @@ class TestAggregation:
         assert "Alex Rider: Stormbreaker by Anthony Horowitz" in out
         assert "Harry Potter: The Philosopher Stone by J.K Rowling" in out
         assert "The Great Gatsby by F.Scott Fitzegerald" in out
-        assert "The Hobbit by J.R.R Tolkein" in out
+        assert "The Hobbit by J.R.R Tolkien" in out
 
     def test_books_printed_in_the_order_they_were_added(self):
         _, out = run_script(self.FILE)
@@ -453,7 +453,7 @@ class TestDuckTyping:
         duck_section = out.split("Animal?: True")[1].split("Animal?:")[0]
         assert "QUACK!" in duck_section
         assert "bread..." in duck_section
-        assert "Swiming" in duck_section
+        assert "Swimming" in duck_section
 
     def test_cow_and_plane_alive_flags_differ(self):
 

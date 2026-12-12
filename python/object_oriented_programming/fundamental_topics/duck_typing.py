@@ -28,7 +28,7 @@ class Duck(Animal):
         print("QUACK!")
 
     def move(self):
-        print("Swiming")
+        print("Swimming")
 
     def eat(self):
         print("bread...")
