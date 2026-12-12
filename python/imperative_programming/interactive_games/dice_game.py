@@ -99,7 +99,7 @@ def play_dice_race():
 
                 roll = random.randint(1, 6) # 1 to 6 -> both inclusive
                 player_dice.append(roll) # Adds the single result of that round made
-                player_round_score += roll # Includes to accumalate the total round score
+                player_round_score += roll # Includes to accumulate the total round score
 
             player_score += player_round_score # Totalise all of the rounds previously including the current round completed.
 
