@@ -368,7 +368,7 @@ improvement without a recorded cause is a preference; this table is the audit.
 | 12 | Dead settings rows removed | a row that reports a value nothing reads looks like coverage | 14 Oct 2026 |
 | 13 | Byte-width-aware audio handling | the clips are 8/16/24-bit; reading them as 16-bit turned them to noise | 17 Oct 2026 |
 | 14 | Gated RMS instead of plain RMS | the quietest clip by plain RMS is 88% silence and peaks at −3.50 dBFS | 17 Oct 2026 |
-| 15 | Model fit checked before acting (rule 14, `TASK_MODEL_GUIDE.md`) | five of eleven rotated models had left the live catalog | 14 Oct 2026 |
+| 15 | Model fit checked before acting (rule 14, `TASK_MODEL_GUIDE.md`) | five of eleven rotated models had left the live catalogue | 14 Oct 2026 |
 
 **The pattern worth naming.** Thirteen of the fifteen came from a guard failing,
 a drift being observed, or a defect being found by running something — not from
@@ -396,7 +396,7 @@ in history rather than avoided.
    is enforced as a numbered rule rather than left to judgement.
 3. **Naming things precisely.** `scripts/measure_ranking_signals.py` turns a
    disputed score into a disputed *formula*; `TASK_MODEL_GUIDE.md` records five
-   models that have left the live catalog rather than quietly dropping them.
+   models that have left the live catalogue rather than quietly dropping them.
 4. **Honest self-assessment.** The `main.py` entry records the owner's own
    repair and the cost it caused. The 11 Oct row records that the rotation was
    over-used on two models and says which.
