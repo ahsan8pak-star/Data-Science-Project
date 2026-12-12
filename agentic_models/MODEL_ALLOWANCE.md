@@ -60,7 +60,7 @@ release is 1,048,576 everywhere else and 200,000 on this route.
 
 ### Keeping this table current
 
-The catalog moves. On 17 October 2026 the registry listed **44 zero-cost
+The catalogue moves. On 17 October 2026 the registry listed **44 zero-cost
 models** on the `opencode` provider, against the fourteen rotated here, and it
 also listed **Exo Free** — still present, still 1,048,576 / 131,072 — which
 this project removed from its rotation on 11 October 2026. So the removal was
