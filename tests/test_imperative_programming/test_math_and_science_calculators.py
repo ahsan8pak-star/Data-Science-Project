@@ -332,7 +332,6 @@ class TestArithmeticCalculator:
         _, out = run_script(self.FILE, inputs=inputs)
         assert "Invalid choice. Try again." in out
         assert "| Result: 15 |" in out
-        assert "| Result: 15 |" in out
 
     def test_division_by_zero_shows_error_string_result(self):
         inputs = ["10", "/", "0", ""]
