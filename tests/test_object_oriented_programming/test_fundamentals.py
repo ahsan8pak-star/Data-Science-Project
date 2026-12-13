@@ -636,8 +636,8 @@ class TestIterator:
     def test_next_raises_stop_iteration_after_requested_roll_count(self):
         mod, _ = run_script(self.FILE)
         dice = mod.Dice(2)
-        assert next(dice) in range(1, 7)
-        assert next(dice) in range(1, 7)
+        for _ in range(2):
+            assert next(dice) in range(1, 7)
         with pytest.raises(StopIteration):
             next(dice)
 
