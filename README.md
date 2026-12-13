@@ -101,7 +101,7 @@ All python files have been made into their respective folders from each programm
 
 ---
 
-### Imperative Programming
+### Applied Imperative Programming
 
 ---
 
@@ -215,7 +215,7 @@ All python files have been made into their respective folders from each programm
 
 ---
 
-### Object-Oriented Programming
+### Applied Object-Oriented Programming
 
 ---
 
@@ -273,8 +273,8 @@ This is for extensive and multi-level applications such as machine learning and 
 
 | Folder Name   | File Types                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------------- |
-| Music         | **multiple `music_---.ipynb`, `music-recommender.dot`, `music-recommender.joblib` and `music.csv`** |
-| Video Games   | **multiple `vg_---.ipynb`, `vg-sales-recommender.dot`, `vg-recommender.joblib` and `vgsales.csv`**  |
+| Music         | **multiple `music_*.ipynb`, `music-recommender.dot`, `music-recommender.joblib` and `music.csv`** |
+| Video Games   | **multiple `vg_*.ipynb`, `vg-sales-recommender.dot`, `vg-recommender.joblib` and `vgsales.csv`**  |
 | Data Outliers | **`data_outlier.ipynb` and `data_outlier.py`**                                                      |
 
 ---
@@ -284,8 +284,8 @@ This is for extensive and multi-level applications such as machine learning and 
 
 | Folder Name | File Types                         |
 | ------------- | ------------------------------------ |
-| TUI         | `mp3_` & `wav_` -> `tui_player.py` |
-| GUI         | `mp3_` & `wav_` -> `gui_player.py` |
+| TUI         | `mp3_tui_player.py` & `wav_tui_player.py` |
+| GUI         | `mp3_gui_player.py` & `wav_gui_player.py` |
 
 ---
 
