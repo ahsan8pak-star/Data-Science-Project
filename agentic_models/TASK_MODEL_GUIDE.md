@@ -104,14 +104,14 @@ of which the free set is: Big Pickle, Cat Jam Free, LongCat 2.5 Preview Free,
 MiMo-V2.6-Flash Free, Muse Spark 1.3 Contributor Free, Nemotron 3.5 Lightning
 Free, Space Bunny Free, Step 5 Preview Free and Jev 1.13 Free.
 
-**Five of the twelve models in the repo's rotation are not in the current Zen
-free list:** `nemotron-3-ultra-free`, `fledge-alpha-free`,
-`ling-3.0-flash-fin-free`, `ling-3.1-flash-free` and `mimo-v2.5-free`. They
-appear in `AGENTS.md` and `MODEL_ALLOWANCE.md` and in the recorded usage
-table, so the rotation docs have drifted from the live catalogue. Confirm what
-your console actually offers with `/models` before relying on this guide, and
-treat a missing model as a reason to pick the next-best row in §3, not as a
-reason to force a removed route.
+**Five of the twelve models in the repo's rotation on 14 October 2026 were
+not in the Zen free list of that date:** `nemotron-3-ultra-free`,
+`fledge-alpha-free`, `ling-3.0-flash-fin-free`, `ling-3.1-flash-free` and
+`mimo-v2.5-free`. They appeared in `AGENTS.md` and `MODEL_ALLOWANCE.md` and in
+the recorded usage table, so the rotation docs had drifted from the live
+catalogue. Confirm what your console actually offers with `/models` before
+relying on this guide, and treat a missing model as a reason to pick the
+next-best row in §3, not as a reason to force a removed route.
 
 **Refreshed 17 October 2026.** Beam Free was added to the rotation as the
 twelfth model, read from the models.dev registry (`beam-free`, 1,048,576 /
