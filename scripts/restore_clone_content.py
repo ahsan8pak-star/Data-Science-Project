@@ -52,10 +52,21 @@ this script still carries the entry, so nothing is generated in a clone now.
 
 def _tracked_dirs():
     """Directories that contain at least one tracked file, recursively."""
-    listed = subprocess.run(
-        ["git", "ls-files"],
-        cwd=REPO_ROOT, capture_output=True, text=True, check=True,
-    ).stdout.splitlines()
+    try:
+        listed = subprocess.run(
+            ["git", "ls-files"],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.splitlines()
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(
+            f"restore_clone_content: git ls-files failed with "
+            f"{error.returncode}; the layout cannot be derived"
+        ) from None
+    except OSError as error:
+        raise SystemExit(
+            f"restore_clone_content: cannot run git to list tracked files: "
+            f"{error}"
+        ) from None
     dirs = set()
     for name in listed:
         for parent in Path(name).parents:
@@ -77,29 +88,53 @@ def _scan_dirs():
 
 
 def _restore():
-    """Create whatever is missing and report what changed."""
+    """
+    Create whatever is missing; return the created and the failed paths.
+
+    A path that cannot be created is recorded rather than raised, so one
+    unwritable entry does not hide the rest. It is still returned as a
+    failure, because CI reads this script's exit code as the claim that the
+    layout is present - a silent success would let the structure guards fail
+    later for a reason nobody had been told about.
+    """
     created = []
+    failed = []
     for rel in DIRS.splitlines():
         rel = rel.strip()
         if not rel:
             continue
         target = REPO_ROOT / rel
         if not target.is_dir():
-            target.mkdir(parents=True, exist_ok=True)
+            try:
+                target.mkdir(parents=True, exist_ok=True)
+            except OSError as error:
+                failed.append((rel, error))
+                continue
             created.append(rel)
-    return created
+    return created, failed
 
 
 def _regenerate():
     """Rewrite the DIRS block from the current working copy."""
     current = "\n".join(_scan_dirs())
-    text = Path(__file__).read_text(encoding="utf-8")
+    try:
+        text = Path(__file__).read_text(encoding="utf-8")
+    except OSError as error:
+        raise SystemExit(
+            f"restore_clone_content: cannot read the script it rewrites: "
+            f"{error}"
+        ) from None
     updated = re.sub(
         r'DIRS = """.*?"""',
         lambda _: 'DIRS = """\n' + current + '\n"""',
         text, count=1, flags=re.S,
     )
-    Path(__file__).write_text(updated, encoding="utf-8", newline="\n")
+    try:
+        Path(__file__).write_text(updated, encoding="utf-8", newline="\n")
+    except OSError as error:
+        raise SystemExit(
+            f"restore_clone_content: cannot write the DIRS block: {error}"
+        ) from None
     return len(current.splitlines())
 
 
@@ -113,14 +148,19 @@ def main(argv=None):
     if args.regenerate:
         print(f"DIRS now lists {_regenerate()} directories")
         return 0
-    created = _restore()
+    created, failed = _restore()
     if created:
         print(f"restored {len(created)} path(s) a clone lacks:")
         for rel in created:
             print(f"  {rel}")
-    else:
+    elif not failed:
         print("nothing to restore: this working copy already has every path")
-    return 0
+    for rel, error in failed:
+        print(
+            f"restore_clone_content: cannot create {rel}: {error}",
+            file=sys.stderr,
+        )
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
