@@ -517,7 +517,7 @@ tracked and states part of the project's structure, rules or progress:
 - [18]: Data Safety: The `[Dd]ata/` rule in `.gitignore` protects both uppercase and lowercase data tracks.
 - [19]: Open Source: MIT legal framework chosen for repository distribution compliance.
 - [20]: Legal Terms: Standard permissions, copyright notices, and liability limits under open-source licensing.
-- [21]: Roadmap Guides: Data Science and Python learning-path references (`.pdf` / `.txt`) under `roadmap/`, guiding the study phases.
+- [21]: Roadmap Guides: Data Science and Python learning-path references (`.pdf`) under `roadmap/`, guiding the study phases.
 - [22]: Advanced Projects: ML experiments (`Machine Learning/`), media-playback interfaces (`Music Player/`), and Excel automation (`Transactions/`).
 - [23]: Courseworks Archive: Year 1–3 module briefings and the Java-to-Python CS1IP transposition pairs - moved to the private coursework repository on 2 December 2026.
 - [24]: Dependencies: Tiered environment catalogue (`requirements/DEPENDENCIES.md`) splitting cross-platform All-Rounder libraries (`requirements.in`/`requirements.txt`) from Windows Dev Kits (`requirements-win_dev.in`/`requirements-win_dev.txt`).
