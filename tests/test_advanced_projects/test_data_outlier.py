@@ -10,6 +10,30 @@ estimator.
 The module lives under a nested package (machine_learning/data_outliers) that
 is not on sys.path, so it is loaded by file path via `load_module()` in a
 session-scoped fixture rather than a plain `import` statement.
+
+External factor, not a defect. This file and the module it covers are the
+only two paths in the repository that import scikit-learn, so a Windows
+Application Control refusal has nowhere else to surface. If collection
+dies with
+
+    ImportError: DLL load failed while importing <extension>: An
+    Application Control policy has blocked this file
+
+then Smart App Control has refused one of scikit-learn's Cython
+extensions on this machine - nothing here is wrong. Which extension moves
+between runs: `_openmp_helpers`, `_isotonic` and `_middle_term_computer`
+have each been the one, and the refusal is raised by whichever module did
+the importing, so the name in the traceback is the reporter rather than
+the file that was stopped. `scripts/sac_probe.py` records the actual
+extension and `scripts/sac_probe_observations.log` keeps the history of
+when each block arose and lifted.
+
+CI is unaffected: both runners install scikit-learn on Linux, where
+Application Control does not apply. And a blocked probe is not by itself
+evidence that this suite will fail - on 22 December 2026 the probe read
+VERDICT-BLOCKED while the full 1582 still passed locally, because the
+refused extension was not on this file's import path. Run the suite
+before assuming the worst.
 """
 
 import pandas as pd
