@@ -189,3 +189,106 @@ Before major commits or releases:
 6. Re-run the CI report runner with coverage.
 7. Update the suite count, coverage figures and session log together.
 8. Push the Project and synchronise its Backup mirrors only after evidence is green.
+
+## CI failure history, classified: 22 December 2026
+
+Every recorded failure on both mirrors, sorted by where the job stopped.
+"Before pytest" means the suite never ran; "after pytest" means it ran and
+reported. Evidence: GitHub's all-time run list (114 runs, 11 failures as of
+23 December) and
+GitLab's last 100 pipelines (38 success, 35 failed), plus the job traces that
+could be pulled without a token.
+
+### GitHub Actions: 11 failures in 114 runs
+
+| Where | Runs | Cause |
+| --- | --- | --- |
+| Before pytest | 6 | Dependabot pip updates stop at `pip install`: `dependency_file_not_resolvable: tensorflow-cpu (from versions: none)`. Four were ordinary updates; two more on 23 December were **security** updates (Pillow, certifi, filelock, tornado, soupsieve, setuptools advisories in `/requirements`) and hit the same wall. |
+| After pytest | 4 | Dependabot PR test runs, each on exactly two standing guards: `test_every_git_identity_is_named_in_the_review` (`dependabot[bot]` has no row in `HISTORY_REVIEW.md`) and `test_table_pins_match_the_compiled_file[B]` (pin drift from the `+331/-103` requirements rewrite). One run also tripped the known ubuntu-only ruleset-403 flake. |
+| After pytest | 1 | `47536532172` on `e3e55a4` (5 Dec): hash-run guard (`scripts/propagate_shared_files.py: [41, 52, 67]`), fixed by `8f4a133`. The only GitHub run for that SHA. |
+
+### GitLab: 35 failed pipelines
+
+**27 June - 1 July, 19 failed.** Seventeen were rejected at creation with zero
+jobs; GitLab's own `failure_reason` (from the pipeline JSON) splits them:
+
+- `30b9454` (27 Jun 21:29) - "The pipeline failed due to the user not being
+  verified", `yaml_errors: false`: an account-verification block, not config.
+  Its YAML parses clean and is byte-identical to `b28b9a5`, which ran 14
+  minutes later.
+- The other 16 - "The pipeline failed due to an error on the CI/CD
+  configuration file", confirmed verbatim on `62f6379` and `88d63fa`. All 16
+  SHAs carry one defect: line 84 of `.gitlab-ci.yml` carried
+  `... || echo "⚠️  Note: ..."`, and the `Note: ` colon-space turns that plain
+  scalar into a YAML mapping, so `compile_aim_extension.script[1]` parses as a
+  dict instead of a string - which GitLab's schema rejects. Introduced by
+  `c90124c` (27 Jun 23:34), deleted by `edb674c` (1 Jul 14:32), absent from
+  the current file; PyYAML reproduces the mapping on each of the 16 SHAs.
+
+The remaining two (`b28b9a5`, `10064e0`) did run: `lintcode` failed on
+ruff/black and the later stages were skipped.
+
+**1 - 5 December, 16 failed** - every one inside a `pytest` job that had
+started, never before it:
+
+- 1 Dec: `64a304f` (43 failed, 6 errored, 2007 passed) and `070e023` (42
+  failed, 6 errored, 2008 passed) - `FileNotFoundError` on
+  `university_courseworks/...` paths (gitignored private content absent from
+  the clone) plus shallow-history guards (`de0e45f..HEAD` missing from the
+  clone).
+- 1 Dec 17:49: `8edf769`, the first run after `restore_clone_content.py`
+  landed (17:46) - **2 failed, 2055 passed**; the private-content class is
+  gone, leaving runner-environment artefacts (`.pip-cache` README guard, an
+  empty `modules` folder).
+- 2 Dec: `781f1fe`, `85982d2`, `5dea544`, `7ea733a` - four failed pytest
+  jobs; their recorded failures include `test_registered_counts_match_the_code`
+  (`tests/test_university_courseworks/test_structure.py`). Traces were not
+  pulled individually (unauthenticated requests were rate-limited, 429).
+- 3 Dec: `3db33bd` (2 failed, 1558 passed) and `17b7666` (4 failed, 1556
+  passed) - GitLab force-push guard (`allow_force_push is True`), commit-scope
+  guards on side-branch SHAs, and the `.pip-cache` README guard.
+- 4 Dec: `10cefdd` - 1 failed, 1560 passed, only the `.pip-cache` README
+  guard (914 `http-v2` folders on the runner's disk); GitHub passed the same
+  SHA.
+- 5 Dec: `e3e55a4` - the hash-run guard, 1 failed, 1565 passed, on both
+  mirrors; fixed by `8f4a133`.
+
+`0b2d3ea`, `6be0eaa`, `5f9c35d`, `230842f` and the second `3db33bd` pipeline
+were confirmed to hold a started `pytest` job (job IDs fetched) but their
+failure tables were not pulled line by line - same 429 rate limit. Every
+December failure above is a guard or a missing file *after* the suite ran.
+
+**Syntax and collection errors: none, on either mirror.** Across every trace
+pulled, `SyntaxError`, `ERROR collecting` and `ModuleNotFound` appear zero
+times. The only collection abort on record is local - the 16 Dec SAC
+`_middle_term_computer` import refusal - and it never reached CI.
+
+## Expected-output audit: 22 December 2026
+
+An AST walk over the 25 collected test modules asked three questions of the
+1435 test functions: does a test that takes an expected value actually assert
+it, do two calls with the same input demand different outputs, and does one
+expected value survive varied inputs? The script was a throwaway in the
+session's Temp directory; the method and the numbers are recorded here.
+
+**Expectations asserted.** 1123 of the 1435 functions assert an expected
+output - 360 literal `==`, 771 membership, 25 ordering - and 29 assert an
+expected exception. The 39 parametrized functions expand to 186 collected
+cases (112 literal, 74 dynamic), and 1435 - 39 + 186 = 1582, the suite count
+exactly.
+
+**Findings.**
+
+- Unused expected arguments: **0**.
+- Same input, different expected output: **0**.
+- One expected value across varied inputs: **0**.
+- One cross-test conflict, triaged as a **false positive**:
+  `module._entry([])` returns `1` in
+  `test_an_escaped_failure_is_one_line_not_a_traceback` and `130` in
+  `test_a_stop_by_hand_exits_130` - the two tests monkeypatch different
+  `main` implementations (`RuntimeError` versus `KeyboardInterrupt`), so the
+  inputs are not the same input after all.
+- Parametrized coverage: 39 functions - 29 with literal cases, 10 dynamic
+  (`sorted(FIXTURES)`, `CAPS`, `ARTEFACTS`). The four fully-literal ones were
+  checked case by case - grade boundaries (14 cases), leap year (2), primes
+  (4), roman numerals (6) - with no contradictions.
