@@ -54,6 +54,34 @@ Privacy: Space Bunny Free and LongCat 2.5 Preview Free are zero-retention. Every
 
 If a model is missing from the Zen `/models` list, treat it as a reason to pick the next-best row, not to force a removed route.
 
+## Freebuff fallback — models and thinking levels
+
+When OpenCode's free usage times out, work runs here. Full detail sits in
+`agentic_models/AGENTS.md` §"Buffy (Freebuff) fallback". Model choice is in the
+picker under the composer (**Auto** by default; **Advanced Mode** shows every
+row).
+
+- **Levels, low to high:** `minimal` (Instant) → `low` → `medium` (Balanced) →
+  `high` → `xhigh` (Extra high) → `max` (Max) → `ultra` (local harnesses only).
+  Each model offers its own ladder; a higher request clamps down to the nearest
+  lower rung. Default is `high` unless the model states otherwise.
+- **Instant** — light reasoning, quickest: syntax sorting, typos, renames,
+  one-line fixes and simple questions. **Balanced / Default** — thinks the task
+  through: best for most work. **Max** — most reasoning, slowest: hard bugs,
+  large changes, architecture and comprehensive prompts. Never spend Max on
+  syntax work.
+- **Models:** DeepSeek V4.1 Flash (text + image, 1,048,576, Instant / Balanced /
+  High / Max, free) is the default all-rounder. MiMo v2.6 Flash Fast (text +
+  image, fixed effort, free) suits boilerplate, docs and commit text only.
+  Muse Spark 1.3 is a free 1M reasoning row (no images). GLM 5.3 Flash (1M,
+  images) is retired from the catalogue since 6 November 2026 and is kept only
+  for saved picks, so a new chat may not see it. Gemini 4 Argon takes text,
+  image, file, audio and video but is premium. Solar Pro 4 / Mini 4.5 are
+  text-only short promotions.
+- **Privacy:** DeepSeek V4.1 Flash, both Solars and Muse Spark 1.3 may train on
+  data; MiMo v2.6 Flash Fast, GLM 5.3 Flash and the premium rows are marked
+  service. Never put `.env` values, keys or personal data in a prompt.
+
 ## Project rules (load-bearing, not optional)
 
 - **The OOP lane is frozen.** `python/object_oriented_programming/` — specifically `decorator.py`, `generator.py`, `multitasking.py`, `dice.py` — must not be moved, renamed, or have imports rewritten.

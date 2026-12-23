@@ -559,6 +559,109 @@ a paid route on agentic work.
 - OpenRouter model pages for provider-side route behaviour, context limits and
   throughput.
 
+## Buffy (Freebuff) fallback — models, inputs and thinking levels
+
+**When to use this.** When OpenCode's free usage times out, the task runs here.
+Freebuff model selection happens in the picker under the composer (**Auto** is
+the default; **Advanced Mode** shows every row), not from inside a
+conversation. Read this before choosing a model or a thinking level.
+
+**Retrieved 23 December 2026** from the Freebuff docs
+(<https://docs.freebuff.page/models>) and the public catalog at HEAD
+(`CodebuffAI/freebuff`: `common/src/constants/freebuff-models.ts`,
+`reasoning-effort.ts`, `util/freebuff-model-presets.ts`). The picker is the
+authority for the account; rows and promotions change.
+
+**Web read, not a local npm install.** The catalog was read over the web from
+the public docs and GitHub source at HEAD, not by installing the `freebuff`
+package with npm. The question is what the catalog and its ladders document,
+not how the CLI runs, so a web read is current and adds no dependency to this
+repository. Install the package locally only when the CLI itself must run or
+the shipped version has to be checked.
+
+### What the levels mean
+
+Freebuff calls them **thinking levels** (reasoning effort). The shared
+vocabulary is `minimal` → `low` → `medium` → `high` → `xhigh` → `max` →
+`ultra`, and the order is a ceiling, not a promise: a model offers only its own
+ladder, and a request above it clamps down to the nearest lower rung. Not every
+rung reaches every model; `ultra` exists only for local CLI harnesses and
+ChatGPT plan routes, never for a Freebuff-pool row.
+
+| Rung | Picker label | What the model does | Use for |
+| --- | --- | --- | --- |
+| `minimal` | **Instant** | DeepSeek V4 only: thinking off, quickest reply | Syntax sorting, typos, renames, one-line fixes and simple questions |
+| `low` | Low (DeepSeek V4 shows **Balanced**) | Light thinking | Small well-specified edits, boilerplate, commit or doc text |
+| `medium` | **Balanced** | Thinks the task through; the usual middle stop | Routine coding, tests and small reviews |
+| `high` | High | Deeper thinking; the usual default where offered | Multi-file edits, reviews and targeted debugging |
+| `xhigh` | Extra high | More reasoning again | Hard bugs, root-cause tracing and tricky logic |
+| `max` | **Max** | Most reasoning, slowest reply | Architecture, large refactors and comprehensive prompts |
+| `ultra` | Ultra | Not offered on the Freebuff pool | — |
+
+Rules the source enforces:
+
+- **Defaults.** Default reasoning is `high` unless the row states otherwise:
+  DeepSeek V4.1 Flash defaults to `low`; Gemini 4 Argon and both GPT-6.1 rows
+  default to `medium`; DeepSeek's ladder has no `medium`.
+- **DeepSeek V4's naming.** Its ladder is `minimal` / `low` / `high` / `max`,
+  shown as Instant / Balanced / High / Max: `minimal` sends thinking off, while
+  `low` still thinks.
+- **Presets (one-model / simple picker).** **Instant** = light reasoning,
+  quickest replies, good for small edits and questions; **Default** = thinks
+  the task through, best for most work; **Max** = the most reasoning, slowest
+  replies, for hard bugs and large changes. Summary: "Instant answers quickest;
+  Max thinks longest."
+- **Full-access slider.** Instant = DeepSeek V4.1 Flash at `low`; Balanced = at
+  `high`; Powerful = at `max`.
+- **Variants ×1, ×2, ×3** in the picker are the model's cost in hours, not a
+  speed setting. Limited access can use ×1 and ×2; full access adds ×3.
+- **Mobile** apps hide the picker and use the default.
+
+### Models and inputs (catalog snapshot)
+
+| Model | Inputs | Context | Thinking levels | Access | Best for |
+| --- | --- | --- | --- | --- | --- |
+| DeepSeek V4.1 Flash | text, image | 1,048,576 | Instant, Balanced, High, Max (`minimal`, `low`, `high`, `max`) | Free unlimited; may train on data | Default all-rounder; 1M reading; images; Instant for simple edits |
+| MiMo v2.6 Flash Fast | text, image | 131,072 fallback (no observed limit recorded) | fixed, no ladder | Free unlimited; service data use | Boilerplate, docs, commit text and short image questions; not a long-patch or fallback default |
+| GLM 5.3 Flash | text, image | 1,000,000 | Low, High (default High) | Free unlimited; retired from the catalog 6 Nov 2026, kept for saved picks | Deep reasoning with images when the row is offered |
+| Muse Spark 1.3 | text only | 1,000,000 | Low, Balanced, High (default High) | Free unlimited; trains on data | Debugging and architecture; no images |
+| Solar Pro 4 | text only | 500,000 | fixed | Limited-time free promotion; may train | Long text tasks; text only |
+| Solar Mini 4.5 | text only | 500,000 | fixed | Limited-time free promotion; may train | Fast light text tasks; text only |
+| GPT-6 Luna | text, image, file | 1,000,000 | Low, Balanced, High, Extra high (default High) | Premium | Strong all-round with images |
+| Gemini 4 Argon | text, image, file, audio, video | 1,000,000 | Low, Balanced, High (default Balanced) | Premium | Widest input variety: images, audio, video and files |
+| GPT-6.1 Terra | text, image, file | 1,000,000 | Low, Balanced, High (default Balanced) | Premium; 2 sessions a day | Hard tasks over a longer run |
+| GPT-6.1 Sol | text, image, file | 1,000,000 | Low, Balanced, High (default Balanced) | Premium; 1 session a day | Hardest one-shot tasks |
+| Gemini 3.8 Flash | text, image, file | 1,000,000 | High only (fixed) | Premium; leaving soon | 1M-context reading with images |
+
+The README also lists free experimental rows — Beam 1.0, Glyph Cluster and
+Nemotron 3.5 Lightning (256K context) — and a Fast variant of DeepSeek V4.1
+Flash (1M context). The picker decides which appear for the account.
+
+### Task → model and level
+
+| Task | Model suggestion | Level |
+| --- | --- | --- |
+| Syntax error, typo, rename, one-line fix | DeepSeek V4.1 Flash or MiMo v2.6 Flash Fast | Instant |
+| Boilerplate, docstring, commit message | MiMo v2.6 Flash Fast | fixed |
+| Single-file edit or lookup | DeepSeek V4.1 Flash | Balanced |
+| Routine coding, tests, small review | DeepSeek V4.1 Flash | High (default) |
+| Screenshot or image question | DeepSeek V4.1 Flash (free) or GPT-6 Luna / Gemini 4 Argon (premium) | Balanced–High |
+| Audio, video or mixed files | Gemini 4 Argon, or another multimodal premium row | Balanced–High |
+| Long-document or whole-repo read | DeepSeek V4.1 Flash or Muse Spark 1.3 (1M) | High |
+| Hard bug, root cause, architecture, large change | GLM 5.3 Flash or Muse Spark 1.3 (free), or a premium reasoning row | Max where offered; High otherwise |
+
+**Privacy.** On Freebuff, DeepSeek V4.1 Flash, Solar Pro 4, Solar Mini 4.5 and
+Muse Spark 1.3 are marked `training`; MiMo v2.6 Flash Fast, GLM 5.3 Flash,
+GPT-6 Luna, Gemini 4 Argon, Gemini 3.8 Flash and both GPT-6.1 rows are marked
+`service`. Freebuff's own privacy notice also says messages, agent traces and
+files may be analysed to personalise ads and train ad models. Rule 6 still
+applies: never put `.env` values, keys or personal data in a prompt. Prefer a
+`service` row for private work, and state why when doing so.
+
+**Cost of thinking.** Higher levels spend more time and more hours per reply.
+Pick the lowest level that solves the task, as `TASK_MODEL_GUIDE.md` §4 says
+for OpenCode. Do not spend Max on syntax work.
+
 ## Running Things
 
 | Task | Command |
