@@ -297,9 +297,14 @@ their line count suggests.
 ### 3.4 Identity fragmentation
 
 Two names on one email, one name on two emails, and a GitHub identity used by a
-tool. There is no `.mailmap`, no `CONTRIBUTORS`, no `AUTHORS`. Every question of
-"who wrote this" currently requires the email column, and `git shortlog` reports
-five identities where the truth is one person.
+tool. There was no `.mailmap`, no `CONTRIBUTORS`, no `AUTHORS`. Every question of
+"who wrote this" requires the email column, and raw `git shortlog` reports
+five identities where the truth is one person. A `.mailmap` was added on
+23 December 2026: it folds `A.I.M` and `ThenameisAiman` into
+`ahsan8pak-star <ahsan8pak@gmail.com>` and maps `om001219 <ahsan8pak@gmail.com>`
+to `om001219 <om001219@student.reading.ac.uk>`, so `git shortlog -sne` now
+reports two identities: the developer and the university account. The raw
+history and its register in section 1 are unchanged.
 
 ### 3.5 Assessed coursework is public by default, not by decision
 
@@ -409,7 +414,7 @@ in history rather than avoided.
 
 | Gap | Evidence | Cost |
 | --- | --- | --- |
-| **Identity hygiene** | 5 identities, 1 person, no `.mailmap` | §3.4 |
+| **Identity hygiene** | 5 identities, 1 person; `.mailmap` added 23 Dec 2026 | §3.4 |
 | **Convention adoption lag** | 140 violations before the rule, 2 after | 4 months of history |
 | **Unreviewable commits** | 10 commits touching 82–261 files | review by verification only |
 | **Single-maintainer bus factor** | 774 of 836 commits, one email, one person | the project cannot be handed over |
@@ -481,7 +486,7 @@ problem that neither option fixes.
 
 ### 6.5 Immediate, cheap, and worth doing regardless
 
-- [ ] Add `.mailmap` collapsing `A.I.M` and `ahsan8pak-star` to one identity, with `om001219` mapped as the university account it is.
+- [x] Add `.mailmap` collapsing `A.I.M` and `ahsan8pak-star` to one identity, with `om001219` mapped as the university account it is.
 - [ ] Decide, per file, whether the university identifier should stay in the four tracked documents. It is in `PROGRESSION.md` as history and in the coursework README as provenance — both defensible, but they should be *kept* deliberately rather than by omission.
 - [ ] Add one sentence to `HISTORY_REVIEW.md` §3.5 recording the decision, so the next reader knows it was made.
 
@@ -491,7 +496,7 @@ problem that neither option fixes.
 
 **Identity**
 
-- [ ] One git identity, one email, one GitHub handle. `.mailmap` present.
+- [x] One git identity, one email, one GitHub handle. `.mailmap` present.
 - [ ] Every commit carries `type(scope):` — the guard exists; use it.
 - [ ] A tool that commits under your account (Copilot, an agent) is named in `PROGRESSION.md` when it first lands, so its contribution is attributable.
 
