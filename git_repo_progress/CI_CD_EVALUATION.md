@@ -338,3 +338,20 @@ them. Dependabot pull requests stay blocked at `tensorflow-cpu` resolution
 1 skipped (the registered `gh` skip) in 223.64 s. Both suites ran against
 the refreshed `requirements-wsl.txt` at `ba0f078` with both Project mirrors
 level.
+
+**Dismissal outcome: 24 December 2026.** Once `ba866a4` was pushed (both
+Project mirrors level, GitHub `main` at `a10d6a3`), the open alerts were
+read from the GitHub API again. Dependabot had not rescanned yet - the
+newest update on an open alert was 22 December 2026 - so no alert had
+closed since the push. The 36 stale Windows alerts were still open and were
+dismissed as `inaccurate` (GitHub has no "fixed" dismissal reason), each
+with a comment naming the manifest, the current pin and the first patched
+version: 33 in `requirements.txt` (filelock 30, certifi 1, setuptools 1,
+soupsieve 1) and 3 in `requirements-win_dev.txt` (certifi 1, soupsieve 1,
+tornado 1). That left 89 open alerts: 2 no-fix Pillow alerts for
+`GHSA-rr9w-vmjp-9cg9` (medium, `<= 13.0.0`; #221 in `requirements.txt` and
+#220 in `requirements-wsl.txt`) and 87 WSL alerts that no longer match the
+refreshed pins (pillow 43, filelock 39, setuptools 3, certifi 1,
+soupsieve 1), waiting for Dependabot's next scan to close them. API states
+after the dismissals: 89 open, 36 dismissed (all `inaccurate`), 88 fixed
+(unchanged).
