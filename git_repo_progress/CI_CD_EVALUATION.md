@@ -292,3 +292,49 @@ exactly.
   (`sorted(FIXTURES)`, `CAPS`, `ARTEFACTS`). The four fully-literal ones were
   checked case by case - grade boundaries (14 cases), leap year (2), primes
   (4), roman numerals (6) - with no contradictions.
+
+## Dependabot alert triage and WSL pin refresh: 24 December 2026
+
+The 125 open Dependabot alerts on the default branch were read from the
+GitHub API on 24 December 2026 and compared with the three manifests. They
+are 92 distinct advisories across six packages (`pillow`, `certifi`,
+`filelock`, `setuptools`, `soupsieve`, `tornado`): 8 critical, 29 high,
+35 medium and 53 low.
+
+| Manifest | Open alerts | Against the old pins | After this change |
+| --- | ---: | --- | --- |
+| `requirements/requirements-wsl.txt` | 88 | All 88 matched the 20 October 2026 pins: pillow 12.3.0 (44), filelock 3.32.3 (39), setuptools 78.1.0 (3), certifi 2026.7.22 (1 critical), soupsieve 3.0.3 (1 high) | 87 no longer match the refreshed pins (Dependabot should close them on its next scan); 1 remains (Pillow, no fix) |
+| `requirements/requirements.txt` | 34 | 33 stale (the 10 December pins are already fixed); 1 live (Pillow 13.0.0, no patched version) | Unchanged; `requirements_sync.py --check` stays CLEAN |
+| `requirements/requirements-win_dev.txt` | 3 | All 3 stale (certifi 2026.7.22, soupsieve 3.0.4 and tornado 6.6 were already replaced by fixed pins) | Unchanged |
+
+**WSL refresh.** In `.venv-wsl` the vulnerable packages were upgraded to
+fixed versions: certifi 2026.10.23 to 2026.11.20, filelock 4.2.4 to 4.7.0,
+setuptools 78.1.0 to 84.2.1, soupsieve 3.0.4 to 4.1.6 and tornado 6.6 to
+6.6.2; pillow was already 13.0.0. `pip check` reports no broken
+requirements. `requirements-wsl.txt` was then regenerated with
+`.venv-wsl/bin/python requirements/requirements_sync.py --platform wsl`
+(+14/-13 lines): the five pins in that manifest move to certifi 2026.11.20,
+filelock 4.7.0, pillow 13.0.0, setuptools 84.2.1 and soupsieve 4.1.6, and
+the regeneration also records packages the live venv already held ahead of
+the October manifest (coverage 7.17.0, fonttools 4.68.0, fsspec 2026.9.0,
+grpcio 1.85.0, networkx 3.7, pandas 3.1.0, pluggy 1.7.0, python-dateutil
+3.0.0 and the new transitive `tzdata==2026.5`). The audit after the run is
+CLEAN. The setuptools uninstall stalled on the WSL shared drive
+(`p9_client_rpc`); the old 78.1.0 files listed in its RECORD (872 entries)
+were removed from the Windows side and 84.2.1 was installed with WSL pip,
+without an uninstall step.
+
+**Remaining work.** Only Pillow advisory `GHSA-rr9w-vmjp-9cg9`
+(CVE-2026-137940, medium, `ImageMath` division overflow, no patched version
+yet) still matches a current pin; it is carried in both
+`requirements.txt` and `requirements-wsl.txt`, and the repository uses
+Pillow only to write QR PNGs and reopen them in a test. The 36 stale
+Windows alerts need no manifest edit; Dependabot's next scan should close
+them. Dependabot pull requests stay blocked at `tensorflow-cpu` resolution
+(see the failure history above), so local venv upgrades plus
+`requirements_sync.py` remain the working route.
+
+**Verification.** Windows: 1591 passed in 117.90 s. WSL: 1590 passed,
+1 skipped (the registered `gh` skip) in 223.64 s. Both suites ran against
+the refreshed `requirements-wsl.txt` at `ba0f078` with both Project mirrors
+level.
