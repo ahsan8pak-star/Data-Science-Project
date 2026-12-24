@@ -403,5 +403,47 @@ failure paths offline; and `tests/test_scripts/test_ci_configuration.py`
 guards that both CI files call the checker on all three manifests and keep it
 before `pip install`.
 
-**Verification.** Windows: 1604 passed. WSL: 1603 passed, 1 skipped (the
-registered `gh` skip; 1604 collected).
+**Verification.** Windows: 1609 passed. WSL: 1608 passed, 1 skipped (the
+registered `gh` skip; 1609 collected).
+
+## CI failure and expected-output check: 24 December 2026
+
+The failed runs after the advisory commits, their root causes, and the
+expected output of a green run.
+
+- `2df3da4` (24 December 02:35 UTC) failed both GitHub legs (run
+  51492805959) and GitLab pipeline 81 at the hash-run guard:
+  `scripts/check_advisories.py: [38]` had a run of three or more `#` lines.
+  Fixed in `9e1132f` by turning the block into a triple-quoted string. Run
+  51508069210 and GitLab pipeline 82 then succeeded on both legs.
+- `c120ace` (24 December 14:08 UTC) passed Windows and GitLab pipeline 83,
+  and failed the GitHub Ubuntu leg (run 51601448962, job 159494052245) on
+  one test: `test_github_project_ruleset_is_active_and_blocks_force_pushes`
+  reported "the GitHub rulesets API is unreadable (403)" (1594 passed,
+  9 skipped, 1 failed). The cause is GitHub's unauthenticated limit of 60
+  requests per hour per IP, which hosted runners share. The failed job was
+  re-run and succeeded (job 159496634213). To stop the repeat, the workflow's
+  report-runner step now passes `GITHUB_TOKEN`, and `_get` in the branch
+  protection guard retries a GitHub 403 once with that token; the first read
+  stays unauthenticated. The history table above stays at its 23 December
+  snapshot. Five offline tests in `TestRulesetApiRetryHandlesSharedRunnerLimits`
+  cover the retry: a GitHub 403 retried once with the token, the first read
+  left unauthenticated, no token means no retry, a GitLab 403 and a GitHub
+  404 never retried, and a second 403 reported as unreadable.
+- The Dependabot Updates run 51483626607 (24 December 01:34 UTC) failed
+  before any test with the same three errors as earlier runs: `filelock` and
+  `soupsieve` "Could not find a version that satisfies the requirement
+  tensorflow-cpu (from versions: none)" and `pillow`
+  `security_update_not_found` for 13.0.0 (no fixed release). Nothing local
+  can clear that wall.
+
+**Expected output of a green run.** With the retry guard tests added, the
+suite has 1609 collected cases on both platforms. In CI both legs report
+**1600 passed, 9 skipped, 0 failed, 0 errors** (1609 parsed from the JUnit
+XML). The 9 skips are the untracked `python/sandbox/aim.py` (1), no `backup`
+remote in the clone (1), and the SSH-only mirror and Backup comparisons (7).
+Locally the same tree reports 1609 passed on Windows, and 1608 passed plus 1
+skipped on WSL (the `gh` skip). Before those 5 tests the green runs at
+`9e1132f` and the successful `c120ace` re-run reported 1595 passed and 9
+skipped out of 1604, and still print `check_advisories: CLEAN - 3
+manifest(s), 231 pins, 2 accepted advisory finding(s)` before install.

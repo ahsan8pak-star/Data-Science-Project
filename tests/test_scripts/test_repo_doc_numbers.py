@@ -2135,11 +2135,22 @@ class TestMainBranchProtectionIsEnforced:
     Network access is required. Without it these tests fail rather than skip,
     because a protection check that silently vanishes on a machine with no
     network is worse than one that is honestly absent.
+
+    GitHub's unauthenticated API allows 60 requests per hour per IP, and
+    hosted runners share an IP. When the workflow passes GITHUB_TOKEN, a
+    GitHub 403 is retried once with that token so the shared limit does not
+    hide the protection state; the first read stays unauthenticated, so the
+    public-repository claim is still checked without a token everywhere else.
     """
 
     GH = "https://api.github.com/repos/ahsan8pak-star"
     GL = "https://gitlab.com/api/v4/projects/ahsan8pak-star%2F"
     TIMEOUT = 30
+
+    def _fetch(self, url, headers=None):
+        request = urllib.request.Request(url, headers=headers or {})
+        with urllib.request.urlopen(request, timeout=self.TIMEOUT) as response:
+            return json.loads(response.read().decode("utf-8"))
 
     def _get(self, url):
         """
@@ -2147,12 +2158,26 @@ class TestMainBranchProtectionIsEnforced:
 
         404 is the interesting one: GitHub and GitLab both answer 404 rather
         than 403 for a private repository, so it means "cannot see it" and not
-        "does not exist".
+        "does not exist". A GitHub 403 is usually the shared-IP rate limit;
+        retry it with GITHUB_TOKEN when the workflow provides one.
         """
         try:
-            with urllib.request.urlopen(url, timeout=self.TIMEOUT) as response:
-                return json.loads(response.read().decode("utf-8"))
+            return self._fetch(url)
         except urllib.error.HTTPError as error:
+            token = os.environ.get("GITHUB_TOKEN")
+            if error.code == 403 and url.startswith(self.GH) and token:
+                try:
+                    return self._fetch(
+                        url, {"Authorization": f"Bearer {token}"}
+                    )
+                except urllib.error.HTTPError as retried:
+                    return {"__unreadable": retried.code}
+                except (urllib.error.URLError, TimeoutError, OSError) as retried:
+                    pytest.fail(
+                        f"could not read {url}: {retried}. Protection state "
+                        "cannot be guarded from a machine with no network "
+                        "access."
+                    )
             return {"__unreadable": error.code}
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             pytest.fail(
@@ -2293,6 +2318,136 @@ class TestMainBranchProtectionIsEnforced:
             "AGENTS.md no longer records the GitLab allow_force_push setting"
         )
 
+
+class TestRulesetApiRetryHandlesSharedRunnerLimits:
+    """
+    The branch-protection guard's one retry on a shared runner IP.
+
+    GitHub allows 60 unauthenticated requests per hour per IP, and hosted
+    runners share an IP. The live guard retries a GitHub 403 once with
+    GITHUB_TOKEN when the workflow provides it, keeps the first read
+    unauthenticated, and leaves GitLab and non-403 errors alone. These tests
+    replace `_fetch`, so every branch runs offline and the token is never
+    sent to a URL that should not see it.
+    """
+
+    GH_URL = (
+        f"{TestMainBranchProtectionIsEnforced.GH}"
+        "/Data-Science-Project/rulesets"
+    )
+    GL_URL = (
+        f"{TestMainBranchProtectionIsEnforced.GL}"
+        "Data-Science-Project/protected_branches/main"
+    )
+
+    @staticmethod
+    def _http_error(url, code):
+        return urllib.error.HTTPError(url, code, "error", None, None)
+
+    def test_github_403_is_retried_once_with_the_workflow_token(
+        self, monkeypatch,
+    ):
+        """
+        A 403 on the first read is retried with a bearer token, and the first
+        attempt stays unauthenticated so the public claim is intact.
+        """
+        guard = TestMainBranchProtectionIsEnforced()
+        calls = []
+
+        def fake_fetch(url, headers=None):
+            calls.append((url, headers))
+            if len(calls) == 1:
+                raise self._http_error(url, 403)
+            return []
+
+        monkeypatch.setenv("GITHUB_TOKEN", "workflow-token")
+        monkeypatch.setattr(guard, "_fetch", fake_fetch)
+
+        assert guard._get(self.GH_URL) == []
+        assert [headers for _, headers in calls] == [
+            None,
+            {"Authorization": "Bearer workflow-token"},
+        ], (
+            "the first read must be unauthenticated and the retry must carry "
+            "the workflow token"
+        )
+
+    def test_github_403_without_a_token_is_reported_unreadable(
+        self, monkeypatch,
+    ):
+        """Without GITHUB_TOKEN there is nothing to retry with."""
+        guard = TestMainBranchProtectionIsEnforced()
+        calls = []
+
+        def fake_fetch(url, headers=None):
+            calls.append(headers)
+            raise self._http_error(url, 403)
+
+        monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+        monkeypatch.setattr(guard, "_fetch", fake_fetch)
+
+        assert guard._get(self.GH_URL) == {"__unreadable": 403}
+        assert len(calls) == 1, (
+            "a missing token must not trigger a second request"
+        )
+
+    def test_a_gitlab_403_is_not_retried_with_the_github_token(
+        self, monkeypatch,
+    ):
+        """The GitHub token must never be sent to GitLab's API."""
+        guard = TestMainBranchProtectionIsEnforced()
+        calls = []
+
+        def fake_fetch(url, headers=None):
+            calls.append(headers)
+            raise self._http_error(url, 403)
+
+        monkeypatch.setenv("GITHUB_TOKEN", "workflow-token")
+        monkeypatch.setattr(guard, "_fetch", fake_fetch)
+
+        assert guard._get(self.GL_URL) == {"__unreadable": 403}
+        assert len(calls) == 1, (
+            "only a GitHub 403 is the shared-IP limit, so GitLab must not "
+            "receive the GitHub token"
+        )
+
+    def test_a_github_404_is_not_retried_even_with_a_token(
+        self, monkeypatch,
+    ):
+        """A missing private repository is not a rate limit; do not retry it."""
+        guard = TestMainBranchProtectionIsEnforced()
+        calls = []
+
+        def fake_fetch(url, headers=None):
+            calls.append(headers)
+            raise self._http_error(url, 404)
+
+        monkeypatch.setenv("GITHUB_TOKEN", "workflow-token")
+        monkeypatch.setattr(guard, "_fetch", fake_fetch)
+
+        assert guard._get(self.GH_URL) == {"__unreadable": 404}
+        assert len(calls) == 1, (
+            "a 404 means private or missing, not a rate limit"
+        )
+
+    def test_a_retried_403_that_fails_again_is_reported_unreadable(
+        self, monkeypatch,
+    ):
+        """A second 403 is reported, not looped on forever."""
+        guard = TestMainBranchProtectionIsEnforced()
+        calls = []
+
+        def fake_fetch(url, headers=None):
+            calls.append(headers)
+            raise self._http_error(url, 403)
+
+        monkeypatch.setenv("GITHUB_TOKEN", "workflow-token")
+        monkeypatch.setattr(guard, "_fetch", fake_fetch)
+
+        assert guard._get(self.GH_URL) == {"__unreadable": 403}
+        assert len(calls) == 2, (
+            "the retry gets one attempt, not an endless loop"
+        )
 
 
 class TestMirrorsAreLevel:

@@ -83,6 +83,11 @@ jobs:
         run: python scripts/restore_clone_content.py
 
       - name: Run the suite through the report runner
+        env:
+          # GitHub's unauthenticated API allows 60 requests per hour per IP,
+          # and hosted runners share an IP. The token lets the branch
+          # protection guard retry a 403 instead of failing on the limit.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/test_report.py --cov --cov-report=term-missing --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 
       # The report is appended to the job summary whether the run passed or
