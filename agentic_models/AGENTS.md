@@ -686,10 +686,10 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1590 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1589 passed, 1 skipped (1590 collected) |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1591 passed |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1590 passed, 1 skipped (1591 collected) |
 
-The documented suite size (1590) is the same on both platforms: it is what
+The documented suite size (1591) is the same on both platforms: it is what
 each collects, and what each full run reports. The full run under WSL on 11
 December 2026 passed 1581 with one registered skip, which is the Backup
 green check finding no `gh` on that side; the full run on Windows passed
@@ -865,6 +865,16 @@ script in it fails.
      a 200K model is not automatically the wrong one. The full task-to-model
      mapping, with effort levels and citations, lives in
      `agentic_models/TASK_MODEL_GUIDE.md`.
+15. **A `.gitignore` entry only protects an untracked file.** Git applies
+    ignore rules only to files it is not already tracking, so a tracked file
+    that matches `.gitignore` stays in the index and a commit still carries
+    it. An ignore entry is not a rule until the file is untracked too
+    (`git rm --cached <path>`). This is what the `aim.py` incident proved on
+    30 September 2026 (`728e155`): the practice file was tracked, so its
+    ignore entry did nothing until it was untracked. The only exceptions are
+    the seven tracked files named in `tests/test_scripts/test_repo_hygiene.py`:
+    the five `syntax_exercises` `.txt` fixtures and the two `roadmap/` PDFs,
+    each tracked before its ignore rule existed.
 
 ## Term-Time Operating Cadence
 
@@ -1265,7 +1275,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 1590 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1591 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The

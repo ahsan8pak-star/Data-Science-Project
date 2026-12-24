@@ -471,6 +471,10 @@ fresh clone. The categories are:
   `*.html` — datasets and generated reports.
 - Root-level generated logs and placeholders: `activity_log.txt`, `aim.txt`,
   `clients.txt`, `system_logs.txt`, `*.txt` — runtime/owner notes.
+- Tracked on purpose despite the ignore rules (rule 15): the five `.txt`
+  fixtures under `python/imperative_programming/syntax_exercises/` and the two
+  `roadmap/` PDFs, tracked before `*.txt` and `*.pdf` were ignored. The guard
+  in `tests/test_scripts/test_repo_hygiene.py` names them.
 
 ### Project documentation (markdown files that state the project structure)
 

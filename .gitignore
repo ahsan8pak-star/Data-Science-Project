@@ -171,6 +171,10 @@ venv.bak/
 # VS Code local overrides (WSL interpreter selection, etc.)
 .vscode/settings.local.json
 
+# Local OpenCode ignore file (not read by OpenCode; the project settings are
+# tracked in .opencode/)
+.opencodeignore
+
 # Spyder project settings
 .spyderproject
 .spyproject

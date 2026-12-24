@@ -144,3 +144,45 @@ class TestPracticeSandboxStaysUntracked:
             "aim.py must not untrack the package"
         )
 
+TRACKED_EXCEPTIONS = (
+    "python/imperative_programming/syntax_exercises/activity_log.txt",
+    "python/imperative_programming/syntax_exercises/aim.txt",
+    "python/imperative_programming/syntax_exercises/input.txt",
+    "python/imperative_programming/syntax_exercises/output.txt",
+    "python/imperative_programming/syntax_exercises/test.txt",
+    "roadmap/data-science-roadmap.pdf",
+    "roadmap/python-roadmap.pdf",
+)
+
+
+class TestTrackedFilesAreNotIgnored:
+    """
+    [AI-authored fix] Rule 15: a `.gitignore` entry only protects a file git
+    is not tracking, so ignored files must also be untracked. The older
+    guards here check named CWD artefacts and the sandbox file; this one
+    checks every tracked file against `git ls-files -c -i --exclude-standard`.
+
+    The seven exceptions are deliberate: the five `.txt` fixtures were
+    tracked before the text ignore rule landed on 22 August 2026 (`7983379`,
+    widened to `*.txt` on 1 September 2026 in `d8c58f3`), and the two
+    `roadmap/` PDFs were committed on 10 September 2026 (`021a64e`) about
+    seven minutes before `*.pdf` was ignored (`d9e6836`).
+    """
+
+    def test_only_the_named_exceptions_are_tracked_and_ignored(self):
+        live = set(subprocess.run(
+            ["git", "ls-files", "-c", "-i", "--exclude-standard"],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.splitlines())
+        expected = set(TRACKED_EXCEPTIONS)
+        assert live - expected == set(), (
+            "these tracked files match .gitignore, and an ignore entry does "
+            "nothing for a tracked file: untrack each with `git rm --cached "
+            f"<path>`, or add it to TRACKED_EXCEPTIONS: {sorted(live - expected)}"
+        )
+        assert expected - live == set(), (
+            "these names are listed as tracked exceptions but are no longer "
+            "tracked or no longer match an ignore rule; remove them from "
+            f"TRACKED_EXCEPTIONS: {sorted(expected - live)}"
+        )
+
