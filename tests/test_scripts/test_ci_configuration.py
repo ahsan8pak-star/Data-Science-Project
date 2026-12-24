@@ -167,3 +167,49 @@ def test_ci_cd_evaluation_record_exists():
         + "; the write-up must still answer every one of these questions"
     )
 
+
+def test_both_ci_pipelines_audit_the_pinned_manifests_before_install():
+    """
+    A known-vulnerable pin in either compiled manifest must fail CI.
+
+    scripts/check_advisories.py checks the pins against OSV. The GitHub
+    matrix audits each leg's own manifest (requirements.txt on Windows,
+    requirements-wsl.txt on Ubuntu) and GitLab audits requirements-wsl.txt,
+    each before the pip install step so a bad pin fails before it reaches the
+    runner. Removing either call or moving it after install reopens the gap
+    this guard exists to close.
+    """
+    github = GITHUB_WORKFLOW.read_text(encoding="utf-8")
+    gitlab = GITLAB_WORKFLOW.read_text(encoding="utf-8")
+    github_audit = "python scripts/check_advisories.py ${{ matrix.requirements }}"
+    gitlab_audit = (
+        "python scripts/check_advisories.py requirements/requirements-wsl.txt"
+    )
+
+    assert github_audit in github, (
+        ".github/workflows/tests.yml no longer runs scripts/check_advisories.py "
+        "on the matrix leg's own manifest, so a vulnerable pin would install "
+        "unchecked"
+    )
+    assert "requirements/requirements.txt" in github, (
+        ".github/workflows/tests.yml no longer names requirements.txt; the "
+        "Windows leg must audit it against OSV"
+    )
+    assert "requirements/requirements-wsl.txt" in github, (
+        ".github/workflows/tests.yml no longer names requirements-wsl.txt; the "
+        "Ubuntu leg must audit it against OSV"
+    )
+    assert gitlab_audit in gitlab, (
+        ".gitlab-ci.yml no longer runs scripts/check_advisories.py on "
+        "requirements-wsl.txt, so the GitLab leg would install a vulnerable "
+        "pin unchecked"
+    )
+    assert github.index("check_advisories.py") < github.index("pip install"), (
+        "the advisory audit in .github/workflows/tests.yml must stay before "
+        "pip install so a vulnerable pin fails before it is installed"
+    )
+    assert gitlab.index("check_advisories.py") < gitlab.index("pip install"), (
+        "the advisory audit in .gitlab-ci.yml must stay before pip install so "
+        "a vulnerable pin fails before it is installed"
+    )
+

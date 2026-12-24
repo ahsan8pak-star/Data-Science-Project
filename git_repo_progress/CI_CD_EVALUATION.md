@@ -26,6 +26,7 @@ way. CI/CD is therefore relevant for three reasons:
 | --- | --- | --- |
 | Restore clone-only directories | The clone must recreate ignored or empty paths before repository guards run | `scripts/restore_clone_content.py` |
 | Install pinned dependencies | CI must reproduce the intended Windows/Linux environment | `requirements/*.txt` |
+| Audit pinned dependencies | A pull request that adds a known-vulnerable pin must fail CI before install | `scripts/check_advisories.py` (OSV) |
 | Run pytest | Tests cover source behaviour and repository invariants | JUnit XML and Markdown report |
 | Measure coverage | A green test suite must not hide coverage regression | `coverage.xml`, `htmlcov/` |
 | Enforce the coverage threshold | Branch and line coverage must remain above the repository baseline | `[tool.coverage.report] fail_under = 95` |
@@ -94,6 +95,9 @@ The Windows environment upgrade produced these findings:
 
 # Verify dependency health
 .venv-win\Scripts\python.exe -m pip check
+
+# Audit the compiled manifests against the OSV advisory database
+.venv-win\Scripts\python.exe scripts\check_advisories.py requirements\requirements.txt requirements\requirements-wsl.txt
 
 # Run the full suite
 .venv-win\Scripts\python.exe -m pytest
@@ -356,3 +360,33 @@ refreshed pins (pillow 43, filelock 39, setuptools 3, certifi 1,
 soupsieve 1), waiting for Dependabot's next scan to close them. API states
 after the dismissals: 89 open, 36 dismissed (all `inaccurate`), 88 fixed
 (unchanged).
+
+## Dependency advisory check: 24 December 2026
+
+CI now checks both compiled manifests against the OSV advisory database
+before installing them. `scripts/check_advisories.py` reads every
+`name==version` pin, sends the pins to the public OSV batch API and exits 1
+on any advisory outside the accepted-risk allowlist, printing the package,
+version, advisory id, aliases, fixed versions when present and summary.
+`.github/workflows/tests.yml` runs it on each matrix leg's own manifest
+(`requirements.txt` on Windows, `requirements-wsl.txt` on Ubuntu) and
+`.gitlab-ci.yml` runs it on `requirements-wsl.txt`, both before the install
+step, so a vulnerable pin fails before it reaches site-packages. The script
+uses only the standard library and needs no extra install.
+
+The only accepted risk is `("pillow", "GHSA-rr9w-vmjp-9cg9")`, the no-fix
+Pillow advisory recorded above. The allowlist entry names the package and
+advisory id; an entry that matches no finding fails the check too, so an
+accepted risk cannot outlive the pinned version or the fixed release.
+`+cpu`-style local version labels are stripped for the OSV lookup.
+
+Checked on 24 December 2026: the live check passes both manifests (129
+pins: 54 in `requirements.txt` and 75 in `requirements-wsl.txt`) with the
+two accepted Pillow findings; `tests/test_scripts/test_check_advisories.py`
+covers parsing, allowlisting, local-version stripping, malformed responses
+and failure paths offline; and
+`tests/test_scripts/test_ci_configuration.py` guards that both CI files call
+the checker and keep it before `pip install`.
+
+**Verification.** Windows: 1604 passed. WSL: 1603 passed, 1 skipped (the
+registered `gh` skip; 1604 collected).
