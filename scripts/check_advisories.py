@@ -5,7 +5,9 @@ Check the compiled requirement manifests against the OSV advisory database.
 Usage (from the repository root, with a pinned interpreter):
 
     .venv-win/Scripts/python.exe scripts/check_advisories.py \
-        requirements/requirements.txt requirements/requirements-wsl.txt
+        requirements/requirements.txt \
+        requirements/requirements-win_dev.txt \
+        requirements/requirements-wsl.txt
 
 Every `name==version` pin in each manifest is sent to OSV's public batch API
 (https://osv.dev). Each advisory returned is printed with the package,
@@ -13,8 +15,9 @@ version, advisory id, aliases, fixed versions when they exist and the
 summary. Local version labels such as `+cpu` are stripped for the lookup,
 because PyPI and OSV record versions without them.
 
-CI runs this before installing anything: the GitHub matrix audits each leg's
-own manifest and GitLab audits requirements-wsl.txt. A pin that matches a
+CI runs this before installing anything: both the GitHub matrix and GitLab
+audit all three compiled manifests (`requirements.txt`,
+`requirements-win_dev.txt` and `requirements-wsl.txt`). A pin that matches a
 known advisory exits 1.
 
 Accepted risk lives in ALLOWED below. An entry names the package and the
@@ -35,9 +38,12 @@ OSV_BATCH_SIZE = 100
 OSV_TIMEOUT_SECONDS = 30
 PIN = re.compile(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==([^\s#]+)")
 
-# (package, advisory id) -> why the risk is accepted.
-# Keep in step with the "Dependabot alert triage" section of
-# git_repo_progress/CI_CD_EVALUATION.md.
+"""
+Accepted risks keyed by (package, advisory id) -> why the risk is accepted.
+
+Keep in step with the "Dependabot alert triage" section of
+git_repo_progress/CI_CD_EVALUATION.md.
+"""
 ALLOWED = {
     ("pillow", "GHSA-rr9w-vmjp-9cg9"): (
         "accepted 24 December 2026: Pillow ImageMath division and modulo "

@@ -9,9 +9,10 @@
 # tracking "latest" of anything: Windows runs the .venv-win arm (Python 3.14,
 # requirements/requirements.txt) and Ubuntu runs the .venv-wsl arm (Python
 # 3.12, requirements/requirements-wsl.txt with the PyTorch CPU index that pin
-# was recorded from). Before installing anything, each leg audits its own
-# pinned manifest against OSV with scripts/check_advisories.py. Both legs
-# call scripts/test_report.py, so the job log and a local run print the same
+# was recorded from). Before installing anything, both legs audit all three
+# compiled manifests (requirements.txt, requirements-win_dev.txt and
+# requirements-wsl.txt) with scripts/check_advisories.py. Both legs call
+# scripts/test_report.py, so the job log and a local run print the same
 # verdict, skip reasons and failing lines.
 #
 # Remote note: pushes from the working copy go to the Data-Science-Backup
@@ -58,11 +59,11 @@ jobs:
           cache: pip
           cache-dependency-path: ${{ matrix.requirements }}
 
-      # Audit the leg's pinned manifest against OSV before installing it, so a
-      # pull request that adds a known-vulnerable pin fails here instead of
-      # reaching the runner's site-packages.
+      # Audit all three compiled manifests against OSV before installing
+      # anything, so a pull request that adds a known-vulnerable pin fails here
+      # instead of reaching the runner's site-packages.
       - name: Audit pinned dependencies for known advisories
-        run: python scripts/check_advisories.py ${{ matrix.requirements }}
+        run: python scripts/check_advisories.py requirements/requirements.txt requirements/requirements-win_dev.txt requirements/requirements-wsl.txt
 
       - name: System libraries for psycopg2 (Linux)
         if: runner.os == 'Linux'

@@ -170,45 +170,48 @@ def test_ci_cd_evaluation_record_exists():
 
 def test_both_ci_pipelines_audit_the_pinned_manifests_before_install():
     """
-    A known-vulnerable pin in either compiled manifest must fail CI.
+    A known-vulnerable pin in any compiled manifest must fail CI.
 
-    scripts/check_advisories.py checks the pins against OSV. The GitHub
-    matrix audits each leg's own manifest (requirements.txt on Windows,
-    requirements-wsl.txt on Ubuntu) and GitLab audits requirements-wsl.txt,
-    each before the pip install step so a bad pin fails before it reaches the
-    runner. Removing either call or moving it after install reopens the gap
+    scripts/check_advisories.py checks the pins against OSV. Both pipelines
+    audit all three compiled manifests (requirements.txt,
+    requirements-win_dev.txt and requirements-wsl.txt) before the pip install
+    step, so a bad pin fails before it reaches the runner. Dropping a manifest
+    from the call, removing a call or moving it after install reopens the gap
     this guard exists to close.
     """
     github = GITHUB_WORKFLOW.read_text(encoding="utf-8")
     gitlab = GITLAB_WORKFLOW.read_text(encoding="utf-8")
-    github_audit = "python scripts/check_advisories.py ${{ matrix.requirements }}"
-    gitlab_audit = (
-        "python scripts/check_advisories.py requirements/requirements-wsl.txt"
+    audit = (
+        "python scripts/check_advisories.py "
+        "requirements/requirements.txt "
+        "requirements/requirements-win_dev.txt "
+        "requirements/requirements-wsl.txt"
     )
 
-    assert github_audit in github, (
+    assert audit in github, (
         ".github/workflows/tests.yml no longer runs scripts/check_advisories.py "
-        "on the matrix leg's own manifest, so a vulnerable pin would install "
-        "unchecked"
+        "on all three compiled manifests, so a vulnerable pin in a dropped "
+        "manifest would go unchecked"
     )
-    assert "requirements/requirements.txt" in github, (
-        ".github/workflows/tests.yml no longer names requirements.txt; the "
-        "Windows leg must audit it against OSV"
+    assert audit in gitlab, (
+        ".gitlab-ci.yml no longer runs scripts/check_advisories.py on all "
+        "three compiled manifests, so a vulnerable pin in a dropped manifest "
+        "would go unchecked"
     )
-    assert "requirements/requirements-wsl.txt" in github, (
-        ".github/workflows/tests.yml no longer names requirements-wsl.txt; the "
-        "Ubuntu leg must audit it against OSV"
-    )
-    assert gitlab_audit in gitlab, (
-        ".gitlab-ci.yml no longer runs scripts/check_advisories.py on "
-        "requirements-wsl.txt, so the GitLab leg would install a vulnerable "
-        "pin unchecked"
-    )
-    assert github.index("check_advisories.py") < github.index("pip install"), (
+    for mapping in (
+        "requirements: requirements/requirements.txt",
+        "requirements: requirements/requirements-wsl.txt",
+    ):
+        assert mapping in github, (
+            ".github/workflows/tests.yml matrix no longer maps a leg to its "
+            "install manifest; requirements.txt and requirements-wsl.txt must "
+            "stay installed as before"
+        )
+    assert github.index(audit) < github.index("python -m pip install"), (
         "the advisory audit in .github/workflows/tests.yml must stay before "
         "pip install so a vulnerable pin fails before it is installed"
     )
-    assert gitlab.index("check_advisories.py") < gitlab.index("pip install"), (
+    assert gitlab.index(audit) < gitlab.index("python -m pip install"), (
         "the advisory audit in .gitlab-ci.yml must stay before pip install so "
         "a vulnerable pin fails before it is installed"
     )

@@ -3,8 +3,9 @@
 # pinned .venv-wsl (Python 3.12), the same WSL pin set, and the same
 # scripts/test_report.py runner so the verdict, skip reasons and failing
 # lines read identically in both pipelines. Like the GitHub workflow, it audits
-# requirements-wsl.txt against OSV with scripts/check_advisories.py before
-# installing it.
+# all three compiled manifests (requirements.txt, requirements-win_dev.txt and
+# requirements-wsl.txt) with scripts/check_advisories.py before installing
+# anything.
 #
 # The job exits with pytest's own code through the runner, so a red suite
 # fails the pipeline; the Markdown report and the JUnit XML are published
@@ -27,8 +28,8 @@ pytest:
     paths:
       - .pip-cache
   before_script:
-    # Audit the WSL pin set against OSV before installing it.
-    - python scripts/check_advisories.py requirements/requirements-wsl.txt
+    # Audit all three compiled manifests against OSV before installing anything.
+    - python scripts/check_advisories.py requirements/requirements.txt requirements/requirements-win_dev.txt requirements/requirements-wsl.txt
     # psycopg2 builds from source on Linux and needs pg_config.
     - apt-get update && apt-get install -y --no-install-recommends libpq-dev
     - python -m pip install --upgrade pip

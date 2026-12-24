@@ -97,7 +97,7 @@ The Windows environment upgrade produced these findings:
 .venv-win\Scripts\python.exe -m pip check
 
 # Audit the compiled manifests against the OSV advisory database
-.venv-win\Scripts\python.exe scripts\check_advisories.py requirements\requirements.txt requirements\requirements-wsl.txt
+.venv-win\Scripts\python.exe scripts\check_advisories.py requirements\requirements.txt requirements\requirements-win_dev.txt requirements\requirements-wsl.txt
 
 # Run the full suite
 .venv-win\Scripts\python.exe -m pytest
@@ -363,16 +363,16 @@ after the dismissals: 89 open, 36 dismissed (all `inaccurate`), 88 fixed
 
 ## Dependency advisory check: 24 December 2026
 
-CI now checks both compiled manifests against the OSV advisory database
-before installing them. `scripts/check_advisories.py` reads every
+CI now checks all three compiled manifests against the OSV advisory database
+before installing anything. `scripts/check_advisories.py` reads every
 `name==version` pin, sends the pins to the public OSV batch API and exits 1
 on any advisory outside the accepted-risk allowlist, printing the package,
 version, advisory id, aliases, fixed versions when present and summary.
-`.github/workflows/tests.yml` runs it on each matrix leg's own manifest
-(`requirements.txt` on Windows, `requirements-wsl.txt` on Ubuntu) and
-`.gitlab-ci.yml` runs it on `requirements-wsl.txt`, both before the install
-step, so a vulnerable pin fails before it reaches site-packages. The script
-uses only the standard library and needs no extra install.
+Both `.github/workflows/tests.yml` (each matrix leg) and `.gitlab-ci.yml`
+run it on `requirements.txt`, `requirements-win_dev.txt` and
+`requirements-wsl.txt` before the install step, so a vulnerable pin in any
+compiled manifest fails before it reaches site-packages. The script uses
+only the standard library and needs no extra install.
 
 The only accepted risk is `("pillow", "GHSA-rr9w-vmjp-9cg9")`, the no-fix
 Pillow advisory recorded above. The allowlist entry names the package and
@@ -380,13 +380,14 @@ advisory id; an entry that matches no finding fails the check too, so an
 accepted risk cannot outlive the pinned version or the fixed release.
 `+cpu`-style local version labels are stripped for the OSV lookup.
 
-Checked on 24 December 2026: the live check passes both manifests (129
-pins: 54 in `requirements.txt` and 75 in `requirements-wsl.txt`) with the
-two accepted Pillow findings; `tests/test_scripts/test_check_advisories.py`
-covers parsing, allowlisting, local-version stripping, malformed responses
-and failure paths offline; and
-`tests/test_scripts/test_ci_configuration.py` guards that both CI files call
-the checker and keep it before `pip install`.
+Checked on 24 December 2026: the live check passes all three manifests (231
+pins: 54 in `requirements.txt`, 102 in `requirements-win_dev.txt` and 75 in
+`requirements-wsl.txt`) with the two accepted Pillow findings and none in the
+Windows dev manifest; `tests/test_scripts/test_check_advisories.py` covers
+parsing, allowlisting, local-version stripping, malformed responses and
+failure paths offline; and `tests/test_scripts/test_ci_configuration.py`
+guards that both CI files call the checker on all three manifests and keep it
+before `pip install`.
 
 **Verification.** Windows: 1604 passed. WSL: 1603 passed, 1 skipped (the
 registered `gh` skip; 1604 collected).

@@ -1,6 +1,7 @@
 """
 Offline tests for scripts/check_advisories.py, the OSV advisory check CI runs
-on requirements.txt and requirements-wsl.txt before installing either one.
+on requirements.txt, requirements-win_dev.txt and requirements-wsl.txt before
+installing anything.
 
 Every test injects a fake request_json reader, so the suite never touches
 the network. The fake records the queries it receives, which is how the
@@ -74,19 +75,30 @@ def test_parse_pins_rejects_an_unpinned_line(tmp_path):
 
 def test_real_manifests_parse_with_the_pins_ci_audits():
     windows = dict(ca.parse_pins(REPO_ROOT / "requirements" / "requirements.txt"))
+    dev = dict(
+        ca.parse_pins(REPO_ROOT / "requirements" / "requirements-win_dev.txt")
+    )
     wsl = dict(ca.parse_pins(REPO_ROOT / "requirements" / "requirements-wsl.txt"))
     assert windows["pillow"] == "13.0.0"
+    assert {"ruff", "mypy", "jupyter"} <= set(dev)
     assert wsl["pillow"] == "13.0.0"
     assert wsl["torch"].endswith("+cpu")
 
 
 def test_clean_manifests_return_zero(tmp_path, capsys):
-    manifest = tmp_path / "requirements.txt"
-    manifest.write_text("requests==2.34.2\n", encoding="utf-8")
-    code = ca.main([str(manifest)], request_json=_reader({}, {}), allowed={})
+    manifests = []
+    for name, pin in (
+        ("requirements.txt", "requests==2.34.2"),
+        ("requirements-win_dev.txt", "ruff==0.17.6"),
+        ("requirements-wsl.txt", "torch==2.14.1+cpu"),
+    ):
+        manifest = tmp_path / name
+        manifest.write_text(pin + "\n", encoding="utf-8")
+        manifests.append(str(manifest))
+    code = ca.main(manifests, request_json=_reader({}, {}), allowed={})
     assert code == 0
     assert (
-        "check_advisories: CLEAN - 1 manifest(s), 1 pins, 0 accepted "
+        "check_advisories: CLEAN - 3 manifest(s), 3 pins, 0 accepted "
         "advisory finding(s)" in capsys.readouterr().out
     )
 
