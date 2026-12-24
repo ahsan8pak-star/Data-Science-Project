@@ -486,5 +486,17 @@ XML): the 9 skips are the untracked `python/sandbox/aim.py` (1), no
 `backup` remote in the clone (1), and the SSH-only mirror and Backup
 comparisons (7). The advisory audit line is unchanged:
 `check_advisories: CLEAN - 3 manifest(s), 231 pins, 2 accepted advisory
-finding(s)`. The GitHub and GitLab runs for this change have not been
-observed yet; they start when the commit is pushed.
+finding(s)`.
+
+**Observed run at `5aa4607`.** The change was committed and pushed to both
+mirrors on 24 December 2026; local, GitHub and GitLab `main` were level at
+`5aa4607ef72bb2a65b88e95584f926536e1598be`.
+
+- **GitHub Actions** run `51627021781` passed on both legs.
+  `ubuntu-latest / py3.12` (job `159576729366`) and
+  `windows-latest / py3.14` (job `159576729871`) each printed the advisory
+  line above and `1607 passed, 9 skipped`, and parsed 1616 test cases from
+  the report XML.
+- **GitLab** pipeline `85` (`3244407364`) passed; its `pytest` job
+  `19294850708` ran for 175.4 s. The job trace needs a token, so only the
+  pass status and duration were read from the public API.
