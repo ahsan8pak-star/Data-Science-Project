@@ -361,6 +361,20 @@ soupsieve 1), waiting for Dependabot's next scan to close them. API states
 after the dismissals: 89 open, 36 dismissed (all `inaccurate`), 88 fixed
 (unchanged).
 
+**Recheck at `9e1132f`: 24 December 2026.** Once both Project mirrors were
+level at `9e1132f` (the win_dev advisory-audit commit, on top of the
+refreshed WSL pins), the alerts were read from the GitHub API again and the
+state was unchanged: **89 open**, **88 fixed** and **36 dismissed**. The
+open alerts are 88 in `requirements/requirements-wsl.txt` (pillow 44,
+filelock 39, setuptools 3, certifi 1, soupsieve 1, including the no-fix
+Pillow alert #220) and the one no-fix Pillow alert #221 in
+`requirements/requirements.txt`. The newest update on any open alert is
+22 December 2026 (Pillow #220 and #221), so Dependabot has not rescanned
+and the 87 stale WSL alerts have not closed. The WSL pins are already past
+the vulnerable ranges (filelock 4.7.0 against `< 4.3.0`, certifi 2026.11.20
+against `< 2026.10.18`, setuptools 84.2.1 against `< 84.1.0`, soupsieve
+4.1.6 against `< 4.0.0`); the stale alerts wait for the next scan.
+
 ## Dependency advisory check: 24 December 2026
 
 CI now checks all three compiled manifests against the OSV advisory database
