@@ -19,8 +19,11 @@ Usage (pinned interpreter, from the repository root):
 
     .venv-win/Scripts/python.exe scripts/sync_backup.py [--dry-run]
 
-Requires an authenticated GitHub CLI (`gh`) for the Actions reads; the GitLab
-pipeline list is public and needs no token. Exit codes: 0 for everything that
+The GitHub Actions reads use an authenticated GitHub CLI (`gh`) when it is
+installed; without `gh` they fall back to the public Actions API (or the same
+API with GITHUB_TOKEN / GH_TOKEN if one is exported), which is rate-limited
+but needs no CLI. The GitLab pipeline list is public and needs no token.
+Exit codes: 0 for everything that
 needs no person - not due, already current, no green commit in the scan
 window, or a successful push; 1 for the cases that do need one - an
 unreadable remote, a refused push, or any call that failed outright, because a
@@ -33,6 +36,7 @@ than as a traceback, so a cron log stays readable.
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -44,6 +48,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKUP_REMOTE = "backup"
 PROJECT_SLUG = "ahsan8pak-star/Data-Science-Project"
 GITLAB_SLUG = "ahsan8pak-star%2FData-Science-Project"
+GITHUB_API = "https://api.github.com"
 PROJECT_MAIN = "refs/heads/main"
 WINDOW_DAYS = 7
 SCAN_LIMIT = 20
@@ -225,6 +230,44 @@ def _is_ancestor(ancestor, descendant):
     return probe.returncode == 0
 
 
+def _runs_green(runs):
+    """True when the runs are all finished and the newest one succeeded."""
+    if not runs:
+        return False
+    if not all(run.get("status") == "completed" for run in runs):
+        return False
+    newest = max(runs, key=lambda run: run.get("created_at", ""))
+    return newest.get("conclusion") == "success"
+
+
+def _github_runs_api(sha):
+    """
+    Read the Actions runs for `sha` from the public GitHub REST API.
+
+    Used when `gh` is not installed, so the same check can run on a machine
+    or WSL image that has no GitHub CLI. GITHUB_TOKEN or GH_TOKEN, when
+    exported, raises the rate limit and is sent as a bearer token; it never
+    goes into a URL or a log line.
+    """
+    url = f"{GITHUB_API}/repos/{PROJECT_SLUG}/actions/runs?head_sha={sha}"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "sync_backup",
+    }
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, ValueError, OSError) as error:
+        raise RuntimeError(
+            f"GitHub could not list the Actions runs for {sha[:7]}: {error}"
+        ) from error
+    return payload.get("workflow_runs", [])
+
+
 def _github_green(sha):
     """
     True when every Actions run for the commit finished, and the newest won.
@@ -240,26 +283,36 @@ def _github_green(sha):
     which is the safe direction: the mirror window beside this turns a run
     that never finishes into a red suite, instead of a red build quietly
     becoming a recovery copy.
+
+    The reads go through `gh` when it exists and fall back to the REST API
+    when it does not, so Windows and WSL reach the same verdict. Both paths
+    yield the same JSON shape and share `_runs_green`.
     """
-    result = subprocess.run(
-        [
-            "gh", "api", f"repos/{PROJECT_SLUG}/actions/runs?head_sha={sha}",
-            "--jq",
-            "[.workflow_runs[]] | "
-            'if length == 0 then "none" '
-            'elif all(.status == "completed") then '
-            "(sort_by(.created_at) | last | .conclusion) "
-            'else "pending" end',
-        ],
-        cwd=REPO_ROOT, capture_output=True, text=True,
-        timeout=CALL_TIMEOUT,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            "GitHub CLI could not read the Actions runs for "
-            f"{sha[:7]}: {result.stderr.strip()}"
+    try:
+        result = subprocess.run(
+            [
+                "gh", "api",
+                f"repos/{PROJECT_SLUG}/actions/runs?head_sha={sha}",
+            ],
+            check=False, cwd=REPO_ROOT, capture_output=True, text=True,
+            timeout=CALL_TIMEOUT,
         )
-    return result.stdout.strip().strip('"') == "success"
+    except FileNotFoundError:
+        runs = _github_runs_api(sha)
+    else:
+        if result.returncode != 0:
+            raise RuntimeError(
+                "GitHub CLI could not read the Actions runs for "
+                f"{sha[:7]}: {result.stderr.strip()}"
+            )
+        try:
+            runs = json.loads(result.stdout or "{}").get("workflow_runs", [])
+        except ValueError as error:
+            raise RuntimeError(
+                "GitHub CLI returned unreadable JSON for "
+                f"{sha[:7]}: {error}"
+            ) from error
+    return _runs_green(runs)
 
 
 def _gitlab_green(sha):

@@ -24,7 +24,13 @@ pytest:
     # back to the enforcement boundary, which a shallow clone lacks.
     GIT_DEPTH: "0"
   cache:
-    key: pip-wsl
+    # Content-keyed cache: a changed WSL manifest starts a fresh pip cache
+    # instead of reusing wheels resolved for older pins. The prefix keeps it
+    # separate from any other cache in the project.
+    key:
+      files:
+        - requirements/requirements-wsl.txt
+      prefix: pip-wsl
     paths:
       - .pip-cache
   before_script:

@@ -6,6 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "my_data_science_project"
 version = "0.1.0"
 description = "A personal project to advance my career in data science as a whole"
+# Both pinned interpreters (Windows 3.14, WSL/Linux 3.12) satisfy this floor;
+# the older one is the syntax floor for Black below.
+requires-python = ">=3.12"
 dependencies = ["pytest>=8.0.0",]
 
 [tool.ruff]
@@ -20,7 +23,8 @@ ignore = ["E701", "E712", "F401"]
 
 [tool.black]
 line-length = 88
-target-version = ["py314"]
+# The two venv minors: formatting must stay parseable and stable on both.
+target-version = ["py312", "py314"]
 
 [tool.pytest.ini_options]
 # [AI-authored fix, Dec 2026] The assessed coursework's self-contained suite

@@ -1871,6 +1871,160 @@ class TestSyncBackupPolicy:
             gitlab_ok=lambda sha: False,
         ) is None, "no green commit means no sync, not a guess"
 
+    @staticmethod
+    def _runs_response(payload):
+        """A minimal urlopen context manager that returns `payload` as JSON."""
+        class _Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def read(self):
+                return json.dumps(payload).encode("utf-8")
+
+        return _Response()
+
+    def test_github_green_reads_the_cli_json_when_gh_is_installed(self,
+                                                            monkeypatch):
+        """
+        The gh path still decides on the newest completed run.
+
+        `gh api` is asked for the whole runs object rather than a `--jq`
+        verdict, so the CLI and the no-`gh` REST fallback share one parser.
+        """
+        seen = {}
+
+        def fake_run(cmd, **_kwargs):
+            seen["cmd"] = cmd
+            return subprocess.CompletedProcess(
+                cmd, 0,
+                stdout=json.dumps({"workflow_runs": [
+                    {
+                        "status": "completed", "conclusion": "failure",
+                        "created_at": "2026-12-24T01:00:00Z",
+                    },
+                    {
+                        "status": "completed", "conclusion": "success",
+                        "created_at": "2026-12-24T02:00:00Z",
+                    },
+                ]}),
+                stderr="",
+            )
+
+        monkeypatch.setattr(sync_backup.subprocess, "run", fake_run)
+        sha = "b" * 40
+        assert sync_backup._github_green(sha) is True, (
+            "the newest completed run succeeded, so the commit is green"
+        )
+        assert seen["cmd"][:2] == ["gh", "api"]
+        assert sha in seen["cmd"][2]
+
+    def test_github_green_falls_back_to_the_api_without_gh(self, monkeypatch):
+        """
+        A machine without `gh` (the WSL side) must reach the same verdict.
+
+        The fallback reads the public Actions API and sends GITHUB_TOKEN as a
+        bearer header when it is set, never as a query parameter.
+        """
+        captured = {}
+
+        def fake_urlopen(request, timeout=None):
+            captured["url"] = request.full_url
+            captured["auth"] = request.get_header("Authorization")
+            return TestSyncBackupPolicy._runs_response({"workflow_runs": [
+                {
+                    "status": "completed", "conclusion": "success",
+                    "created_at": "2026-12-24T01:00:00Z",
+                },
+            ]})
+
+        def no_gh(*_args, **_kwargs):
+            raise FileNotFoundError("gh")
+
+        monkeypatch.setattr(sync_backup.subprocess, "run", no_gh)
+        monkeypatch.setattr(sync_backup.urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+        sha = "c" * 40
+
+        assert sync_backup._github_green(sha) is True
+        assert sha in captured["url"]
+        assert captured["url"].startswith("https://api.github.com/repos/")
+        assert captured["auth"] == "Bearer test-token", (
+            "the token must be sent as an Authorization header, not a query "
+            "parameter"
+        )
+
+    def test_github_green_without_gh_rejects_pending_or_missing_runs(
+            self, monkeypatch):
+        """
+        The REST fallback keeps the two rules: no runs is not green, and a
+        run still in flight is not green even if an older run passed.
+        """
+        def no_gh(*_args, **_kwargs):
+            raise FileNotFoundError("gh")
+
+        monkeypatch.setattr(sync_backup.subprocess, "run", no_gh)
+        monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+        monkeypatch.delenv("GH_TOKEN", raising=False)
+
+        for runs, expected in (
+            ([], False),
+            ([
+                {
+                    "status": "completed", "conclusion": "success",
+                    "created_at": "2026-12-24T01:00:00Z",
+                },
+                {
+                    "status": "in_progress", "conclusion": None,
+                    "created_at": "2026-12-24T02:00:00Z",
+                },
+            ], False),
+            ([
+                {
+                    "status": "completed", "conclusion": "failure",
+                    "created_at": "2026-12-24T01:00:00Z",
+                },
+            ], False),
+        ):
+            monkeypatch.setattr(
+                sync_backup.urllib.request, "urlopen",
+                lambda request, timeout=None, runs=runs: (
+                    TestSyncBackupPolicy._runs_response({"workflow_runs": runs})
+                ),
+            )
+            assert sync_backup._github_green("d" * 40) is expected
+
+    def test_github_unreadable_runs_raise_instead_of_reading_not_green(
+            self, monkeypatch):
+        """
+        A failed read must be an error, not a quiet "not green": the backups
+        stay put for an unknown state, and the live guard skips on the error
+        rather than claiming a failed build.
+        """
+        def no_gh(*_args, **_kwargs):
+            raise FileNotFoundError("gh")
+
+        def refused(request, timeout=None):
+            raise urllib.error.URLError("rate limited")
+
+        monkeypatch.setattr(sync_backup.subprocess, "run", no_gh)
+        monkeypatch.setattr(sync_backup.urllib.request, "urlopen", refused)
+        with pytest.raises(
+            RuntimeError, match="GitHub could not list the Actions runs"
+        ):
+            sync_backup._github_green("e" * 40)
+
+        monkeypatch.setattr(
+            sync_backup.subprocess, "run",
+            lambda cmd, **_kwargs: subprocess.CompletedProcess(
+                cmd, 1, stdout="", stderr="HTTP 403",
+            ),
+        )
+        with pytest.raises(RuntimeError, match="GitHub CLI could not read"):
+            sync_backup._github_green("e" * 40)
+
     def test_the_two_syncs_cannot_reach_each_other(self):
         """
         The separation is real only if no remote can push across it.

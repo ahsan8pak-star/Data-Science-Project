@@ -47,13 +47,15 @@ jobs:
             # only exists on PyTorch's own CPU index.
             torch_index: --extra-index-url=https://download.pytorch.org/whl/cpu
     steps:
+      # Node 24 action majors: GitHub removed Node 20 from hosted runners on
+      # 23 September 2026, so the older tags warn on every run.
       # Full history: the progression and commit-scope guards read the log
       # back to the enforcement boundary, which a one-commit clone lacks.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -103,7 +105,7 @@ jobs:
 
       - name: Upload report artefacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-report-${{ matrix.os }}-py${{ matrix.python }}
           path: |

@@ -447,3 +447,44 @@ skipped on WSL (the `gh` skip). Before those 5 tests the green runs at
 `9e1132f` and the successful `c120ace` re-run reported 1595 passed and 9
 skipped out of 1604, and still print `check_advisories: CLEAN - 3
 manifest(s), 231 pins, 2 accepted advisory finding(s)` before install.
+
+## CI consistency improvements: 24 December 2026
+
+After the retry guard and the 1609-case run, the CI files, the project
+metadata and the two local environments were brought into line:
+
+- **Node 24 action majors.** GitHub removed Node 20 from hosted runners on
+  23 September 2026, so the older tags warn on every run.
+  `.github/workflows/tests.yml` now uses `actions/checkout@v7`,
+  `actions/setup-python@v7` and `actions/upload-artifact@v7`.
+- **Manifest-keyed pip cache on GitLab.** `.gitlab-ci.yml` used the fixed
+  key `pip-wsl`. It now hashes `requirements/requirements-wsl.txt` with the
+  prefix `pip-wsl`, so a changed pin starts a fresh cache instead of reusing
+  wheels resolved for older pins. The GitHub leg already keyed its cache on
+  the matrix manifest.
+- **Python floor and formatter targets.** `pyproject.toml` now declares
+  `requires-python = ">=3.12"`, the older of the two pinned interpreters
+  (Windows 3.14.5, WSL/Linux 3.12.3), and `[tool.black] target-version` is
+  `["py312", "py314"]`, so formatting stays parseable on both venvs.
+- **GitHub check without `gh`.** `scripts/sync_backup.py` now reads the
+  Actions runs from the public REST API when `gh` is not installed, sending
+  `GITHUB_TOKEN` or `GH_TOKEN` as a bearer header when exported. Both paths
+  share one verdict function and the same JSON shape. This closes the local
+  WSL skip: the Backup green check now runs on both venvs.
+- **Guards.** `tests/test_scripts/test_ci_configuration.py` gained three
+  tests: the CI Python versions match the documented venvs, the two Linux
+  legs install the same manifest and key their caches on it, and the
+  workflow no longer uses the old Node 20 action tags. The repo doc-number
+  guard file gained four offline tests for the `gh` and REST paths and their
+  error handling. None of the seven tests uses the network.
+
+**Expected output of a green run.** The suite has 1616 collected cases on
+both platforms. Locally Windows reports **1616 passed** and WSL reports
+**1616 passed, 0 skipped**. In CI both legs are expected to report
+**1607 passed, 9 skipped, 0 failed, 0 errors** (1616 parsed from the JUnit
+XML): the 9 skips are the untracked `python/sandbox/aim.py` (1), no
+`backup` remote in the clone (1), and the SSH-only mirror and Backup
+comparisons (7). The advisory audit line is unchanged:
+`check_advisories: CLEAN - 3 manifest(s), 231 pins, 2 accepted advisory
+finding(s)`. The GitHub and GitLab runs for this change have not been
+observed yet; they start when the commit is pushed.
