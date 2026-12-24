@@ -12,8 +12,8 @@ Every library installed in the project's two virtual environments — `.venv-win
 
 > The compiled `.txt` files are the **complete frozen inventory** (dependency closures, exact pins).
 > `DEPENDENCIES.md` documents the *meaningful* (declared) packages per tier; the full transitive
-> set for each tier lives in its compiled file (regenerate both with `requirements_sync.py` —
-> see **Keeping Requirements Current** below).
+> set for each tier lives in its compiled file (regenerate them with `requirements_sync.py`,
+> adding `--platform wsl` for `requirements-wsl.txt` — see **Keeping Requirements Current** below).
 
 ---
 
@@ -67,7 +67,7 @@ The WSL environment mirrors Tier A at the same versions, plus the machine-learni
 | `matplotlib` | 3.11.2 | 3.11.2 | shared |
 | `seaborn` | 0.13.2 | 0.13.2 | shared |
 
-> The WSL environment is **not** driven by `requirements_sync.py` (that script reads `.venv-win`). Its versions are recorded here by hand; re-run `pip list` in the WSL venv after any change and update this table. Tier B (Jupyter/mypy) tooling is Windows-only dev-kit work; the WSL venv reuses the same packages where present but is not required to mirror Tier B.
+> The WSL environment is driven by `requirements_sync.py --platform wsl`, run with the WSL interpreter: `.venv-wsl/bin/python requirements/requirements_sync.py --platform wsl`. That rewrites `requirements-wsl.txt` from the live `.venv-wsl` installation (the closure of `requirements-wsl.in`) and audits it. The table above compares selected direct libraries, so update its WSL column by hand when one of them changes. Tier B (Jupyter/mypy) tooling is Windows-only dev-kit work; the WSL venv reuses the same packages where present but is not required to mirror Tier B.
 
 ## Tier B — Windows Dev Kits
 
@@ -119,13 +119,14 @@ can never diverge on versions:
 One command keeps the whole requirement set in sync with the live environment:
 
 `requirements_sync.py` walks the dependency graph of the **installed** packages and rewrites
-**both** compiled files (`requirements.txt` + `requirements-win_dev.txt`) to exactly match the
-as-installed versions, then audits the result. It is fully offline and deterministic — the
-audit is always CLEAN after a run, because a compile can never invent a version that is not
-actually installed.
+the compiled files (`requirements.txt` + `requirements-win_dev.txt` for the default Windows
+run, and `requirements-wsl.txt` with `--platform wsl`) to exactly match the as-installed
+versions, then audits the result. It is fully offline and deterministic — the audit is always
+CLEAN after a run, because a compile can never invent a version that is not actually
+installed.
 
 ```powershell
-# 1. Regenerate BOTH compiled files and re-audit        (offline, safe)
+# 1. Regenerate BOTH Windows compiled files and re-audit        (offline, safe)
 #    (the script lives under requirements/, so the path is relative to the repo root)
 .venv-win\Scripts\python.exe requirements\requirements_sync.py
 
@@ -136,6 +137,13 @@ pip-review --auto
 
 # 3. Optional second view: snapshot the live environment
 .venv-win\Scripts\python.exe -m pip freeze
+```
+
+For WSL, run the same script from the repository root inside WSL (it rewrites
+`requirements-wsl.txt`):
+
+```bash
+.venv-wsl/bin/python requirements/requirements_sync.py --platform wsl
 ```
 
 **The constant-update loop** (repeat whenever the environment changes):

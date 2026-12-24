@@ -1472,6 +1472,10 @@ class TestDependencyCatalogueMatchesTheFrozenFiles:
     already keeps them equal to the environment - so the chain is
     environment -> compiled files -> catalogue, and these checks close the
     last link.
+
+    The WSL / Linux section is covered by two tests added on 24 December
+    2026: its comparison table against requirements-wsl.txt, and its sync
+    note against the --platform wsl command that regenerates that manifest.
     """
 
     CATALOGUE = REPO_ROOT / "requirements" / "DEPENDENCIES.md"
@@ -1485,6 +1489,8 @@ class TestDependencyCatalogueMatchesTheFrozenFiles:
             REPO_ROOT / "requirements" / "requirements-win_dev.txt",
         ),
     }
+    WSL_MANIFEST = REPO_ROOT / "requirements" / "requirements-wsl.txt"
+    WSL_HEADING = "## WSL / Linux environment"
 
     @classmethod
     def _table(cls, tier):
@@ -1547,6 +1553,80 @@ class TestDependencyCatalogueMatchesTheFrozenFiles:
         assert int(claimed.group(1)) == len(self._table(tier)), (
             f"the catalogue claims {claimed.group(1)} declared packages for "
             f"Tier {tier} but its table holds {len(self._table(tier))}"
+        )
+
+    @classmethod
+    def _wsl_section(cls):
+        """The WSL / Linux environment section of the catalogue."""
+        text = cls.CATALOGUE.read_text(encoding="utf-8")
+        return text.split(cls.WSL_HEADING, 1)[1].split("\n## ", 1)[0]
+
+    @classmethod
+    def _wsl_rows(cls):
+        """
+        The WSL comparison rows as (package names, stated WSL version).
+
+        The table has four cells per row (Library, Windows, WSL, Notes) and
+        names TensorFlow under both spellings, `tensorflow` and
+        `tensorflow-cpu`.
+        """
+        rows = []
+        for line in cls._wsl_section().splitlines():
+            if not line.startswith("| `"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            rows.append((re.findall(r"`([^`]+)`", cells[0]), cells[2]))
+        return rows
+
+    def test_wsl_table_pins_match_the_compiled_file(self):
+        """
+        The WSL comparison table's version column must match requirements-wsl.txt.
+
+        The Tier A and Tier B guards cover the Windows tiers only. The WSL
+        column of this table is written by hand for selected direct
+        libraries, so a stale cell here is the same drift those checks
+        exist to catch. A row may name two spellings (TensorFlow); every
+        name that exists in the manifest must carry the stated version.
+        """
+        rows = self._wsl_rows()
+        assert rows, "DEPENDENCIES.md WSL section has no comparison-table rows"
+        pins = self._pins(self.WSL_MANIFEST)
+        stale = {}
+        for names, stated in rows:
+            tracked = [name for name in names if name in pins]
+            if not tracked:
+                stale[" / ".join(names)] = (stated, None)
+                continue
+            for name in tracked:
+                if pins[name] != stated:
+                    stale[" / ".join(names)] = (stated, pins[name])
+        assert stale == {}, (
+            "DEPENDENCIES.md WSL table disagrees with requirements-wsl.txt "
+            f"as (stated, pinned): {stale}"
+        )
+
+    def test_wsl_section_names_the_wsl_sync_command(self):
+        """
+        The WSL section must say how requirements-wsl.txt is regenerated.
+
+        Until 24 December 2026 its note said the WSL environment was not
+        driven by requirements_sync.py. The script has --platform wsl, so
+        the note now names that command; this keeps the old claim out and
+        keeps both the manifest and the command named in the section.
+        """
+        section = self._wsl_section()
+        assert "requirements_sync.py --platform wsl" in section, (
+            "DEPENDENCIES.md WSL section no longer names the "
+            "requirements_sync.py --platform wsl command that regenerates "
+            "requirements-wsl.txt"
+        )
+        assert "requirements-wsl.txt" in section, (
+            "DEPENDENCIES.md WSL section no longer names requirements-wsl.txt"
+        )
+        assert "**not** driven by `requirements_sync.py`" not in section, (
+            "DEPENDENCIES.md WSL section again says the WSL environment is "
+            "not driven by requirements_sync.py; it is driven by "
+            "--platform wsl"
         )
 
 

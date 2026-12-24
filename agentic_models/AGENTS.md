@@ -686,10 +686,10 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1591 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1590 passed, 1 skipped (1591 collected) |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1593 passed |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1592 passed, 1 skipped (1593 collected) |
 
-The documented suite size (1591) is the same on both platforms: it is what
+The documented suite size (1593) is the same on both platforms: it is what
 each collects, and what each full run reports. The full run under WSL on 11
 December 2026 passed 1581 with one registered skip, which is the Backup
 green check finding no `gh` on that side; the full run on Windows passed
@@ -1275,7 +1275,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 1591 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1593 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The
