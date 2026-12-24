@@ -304,8 +304,8 @@ are 92 distinct advisories across six packages (`pillow`, `certifi`,
 | Manifest | Open alerts | Against the old pins | After this change |
 | --- | ---: | --- | --- |
 | `requirements/requirements-wsl.txt` | 88 | All 88 matched the 20 October 2026 pins: pillow 12.3.0 (44), filelock 3.32.3 (39), setuptools 78.1.0 (3), certifi 2026.7.22 (1 critical), soupsieve 3.0.3 (1 high) | 87 no longer match the refreshed pins (Dependabot should close them on its next scan); 1 remains (Pillow, no fix) |
-| `requirements/requirements.txt` | 34 | 33 stale (the 10 December pins are already fixed); 1 live (Pillow 13.0.0, no patched version) | Unchanged; `requirements_sync.py --check` stays CLEAN |
-| `requirements/requirements-win_dev.txt` | 3 | All 3 stale (certifi 2026.7.22, soupsieve 3.0.4 and tornado 6.6 were already replaced by fixed pins) | Unchanged |
+| `requirements/requirements.txt` | 34 | 33 stale (the 10 December pins are already fixed); 1 live (Pillow 13.0.0, no patched version) | Unchanged; `requirements_sync.py --check` stays CLEAN. The 33 stale alerts were dismissed as `inaccurate` (see dismissal outcome below) |
+| `requirements/requirements-win_dev.txt` | 3 | All 3 stale (certifi 2026.7.22, soupsieve 3.0.4 and tornado 6.6 were already replaced by fixed pins) | Unchanged. The 3 stale alerts were dismissed as `inaccurate` (see dismissal outcome below) |
 
 **WSL refresh.** In `.venv-wsl` the vulnerable packages were upgraded to
 fixed versions: certifi 2026.10.23 to 2026.11.20, filelock 4.2.4 to 4.7.0,
@@ -329,10 +329,11 @@ without an uninstall step.
 yet) still matches a current pin; it is carried in both
 `requirements.txt` and `requirements-wsl.txt`, and the repository uses
 Pillow only to write QR PNGs and reopen them in a test. The 36 stale
-Windows alerts need no manifest edit; Dependabot's next scan should close
-them. Dependabot pull requests stay blocked at `tensorflow-cpu` resolution
-(see the failure history above), so local venv upgrades plus
-`requirements_sync.py` remain the working route.
+Windows alerts needed no manifest edit and were dismissed as `inaccurate`
+with pin comments once they were still open after the push (see the
+dismissal outcome below). Dependabot pull requests stay blocked at
+`tensorflow-cpu` resolution (see the failure history above), so local venv
+upgrades plus `requirements_sync.py` remain the working route.
 
 **Verification.** Windows: 1591 passed in 117.90 s. WSL: 1590 passed,
 1 skipped (the registered `gh` skip) in 223.64 s. Both suites ran against
