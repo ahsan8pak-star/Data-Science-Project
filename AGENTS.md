@@ -14,8 +14,8 @@ miss. Rule 14 (context-first) applies in both Plan and Build mode.
 - `.venv-wsl` access: `source .venv-wsl/bin/activate`
 - Windows interpreter: `.venv-win/Scripts/python.exe` (3.14.5).
 - WSL/Linux interpreter: `.venv-wsl/bin/python` (3.12.3).
-- Full suite: `.venv-win/Scripts/python.exe -m pytest` (1616 passed).
-- WSL suite: `.venv-wsl/bin/python -m pytest` (1616 passed).
+- Full suite: `.venv-win/Scripts/python.exe -m pytest` (1630 passed).
+- WSL suite: `.venv-wsl/bin/python -m pytest` (1630 passed).
 - One test file: `.venv-win/Scripts/python.exe -m pytest tests/test_scripts/test_repo_doc_numbers.py`
 - Never use bare `python`/`python3` — it resolves to the system interpreter.
 - Bare `pytest` works after activation; still prefer `python -m pytest` for reproducibility.
@@ -81,6 +81,33 @@ row).
 - **Privacy:** DeepSeek V4.1 Flash, both Solars and Muse Spark 1.3 may train on
   data; MiMo v2.6 Flash Fast, GLM 5.3 Flash and the premium rows are marked
   service. Never put `.env` values, keys or personal data in a prompt.
+
+## Ollama local fallback — models, settings and prompt discipline
+
+When a task should not leave the machine, it runs on the local Ollama tier
+(configured in `~/.config/opencode/opencode.json`, server on
+`localhost:11434`). Full detail — verified against the machine on 25
+December 2026 — sits in `agentic_models/OLLAMA.md`. Read that before
+routing; the summary is below.
+
+- **Nine models, four roles:** qwen2.5-coder 3b/7b/14b (code, up to 32,768
+  context — *below* OpenCode's 64k floor, scratch work only), qwen3.5:9b
+  (agentic, 262,144, vision + thinking), deepseek-r1:8b (maths, thinking),
+  phi4-mini (fast logic, no thinking), gemma4 e4b/12b (vision, audio,
+  thinking), nomic-embed-text (embeddings only, never `/api/chat`).
+- **Context:** Ollama defaults to 4k under 24 GiB VRAM; OpenCode needs
+  64k+. Raise it with the app slider or
+  `OLLAMA_CONTEXT_LENGTH=64000 ollama serve` (not yet set on this machine
+  as of 25 December 2026).
+- **Thinking:** send `"think": true` / `false` / `null` only on the four
+  thinking rows — deepseek-r1:8b, qwen3.5:9b, gemma4:e4b, gemma4:12b.
+- **Routing discipline (binding):** before a task runs on any model — local,
+  OpenCode or Freebuff — state the **exact model** (full tag), the **exact
+  setting** (`think` value and context, or effort level) and a **refined
+  prompt** in Goal / Files / Constraints / Verify shape. If a more
+  appropriate model exists, either switch to it automatically or state it
+  with its setting and refined prompt instead; never let a task go through
+  on the default row silently.
 
 ## Project rules (load-bearing, not optional)
 
