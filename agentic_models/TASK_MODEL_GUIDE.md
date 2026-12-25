@@ -169,7 +169,37 @@ audio formats silently mis-unpacked, plain RMS ranking an 88%-silent clip
 wrongly, and a computed gain undershooting its own target - are recorded
 with the example in the private repository.
 
-## 8. Sources
+## 8. Local Ollama tier — exact model, setting and prompt
+
+**Added 25 December 2026**, verified against the machine and the official
+Ollama docs. The rows above are cloud routes. The machine also carries a
+local Ollama
+tier (nine models, server on `localhost:11434`, provider configured in
+`~/.config/opencode/opencode.json`) that costs nothing, sends nothing off
+the machine, and is the right answer whenever the task fits one of its
+rows. The full record — model table, capabilities, native context, commands
+and a per-task matrix — is `agentic_models/OLLAMA.md`; the summary section
+in both `AGENTS.md` files points there.
+
+**The routing rule this adds to the guide, binding on every tier:** before a
+task runs, state the **exact model** (full tag, e.g. `qwen3.5:9b`; the
+route name on a cloud row), the **exact setting** (`think` value and
+context length locally, effort level on a cloud route), and a **refined
+prompt** in Goal / Files / Constraints / Verify shape. If a more
+appropriate model exists than the one selected, either switch to it
+automatically — local rows are free and interchangeable — or state that
+model, its exact setting and its refined prompt so the task does not go
+through on the wrong row and can be re-sent improved rather than merely
+completed. This extends §1's context-first check from "am I the right
+model?" to "state the right model, its setting and its prompt, or hand
+off".
+
+Two practical limits on the local rows, both detailed in `OLLAMA.md`: the
+three qwen2.5-coder models cap at 32,768 context (below OpenCode's 64k
+floor, so scratch work only), and the thinking field exists on four rows
+only (`deepseek-r1:8b`, `qwen3.5:9b`, `gemma4:e4b`, `gemma4:12b`).
+
+## 9. Sources
 
 **In-party (this repository):**
 - `agentic_models/AGENTS.md` — rotation tables, pick-a-model, pros/cons, hand-off, capability evidence, privacy.
