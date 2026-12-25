@@ -662,6 +662,53 @@ applies: never put `.env` values, keys or personal data in a prompt. Prefer a
 Pick the lowest level that solves the task, as `TASK_MODEL_GUIDE.md` §4 says
 for OpenCode. Do not spend Max on syntax work.
 
+## Ollama local tier — models, settings and commands
+
+**When to use this.** When a task should not leave the machine — private
+material, offline work, or a small job not worth a cloud route — the local
+Ollama tier takes it. It is configured in `~/.config/opencode/opencode.json`
+as provider `ollama` (`@ai-sdk/openai-compatible`, base URL
+`http://localhost:11434/v1`), separate from the Freebuff picker above: the
+two never substitute for each other, and Freebuff documents no Ollama
+content at all (checked 25 December 2026).
+
+**Verified against the machine 25 December 2026:** Ollama 0.40.25 serving
+on `localhost:11434`; nine models installed; AMD Radeon iGPU, 13.9 GB
+shared RAM, no NVIDIA card. The full record — the model table with
+capabilities and native context, the API surfaces, the command set, and the
+task-to-model matrix with the exact setting and a refined prompt per row —
+lives in **`agentic_models/OLLAMA.md`**. Read that file before routing a
+task here; this section is the entry point, not the reference.
+
+The three facts that change what a task can do:
+
+- **Context.** Ollama allocates 4k by default under 24 GiB VRAM (this
+  machine); OpenCode needs 64k or higher. Raise it with the app slider or
+  `OLLAMA_CONTEXT_LENGTH=64000 ollama serve` — **not yet set on this
+  machine as of 25 December 2026**. The three qwen2.5-coder rows cap at
+  32,768 natively, below that floor, so they are scratch rows rather than
+  long-context ones.
+- **Thinking.** The `think` field (`true` / `false` / `null`, or a named
+  level read from `/api/show`) exists on four rows only:
+  `deepseek-r1:8b`, `qwen3.5:9b`, `gemma4:e4b` and `gemma4:12b`. Sending it
+  elsewhere means nothing.
+- **Capabilities.** Vision needs qwen3.5 or a gemma4 row; audio needs a
+  gemma4 row; embeddings go through `nomic-embed-text` and `/api/embed`,
+  never `/api/chat`.
+
+**Routing discipline (binding, all tiers).** Before a task runs — local,
+OpenCode or Freebuff — state three things or hand the task to a better row:
+the **exact model** (full tag such as `qwen3.5:9b`, never "the local
+model"), the **exact setting** (the `think` value and context length here;
+the effort level on a cloud route), and a **refined prompt** in the
+repository's Goal / Files / Constraints / Verify shape. If a more
+appropriate model exists for the task, either switch to it automatically —
+local rows are free, offline and interchangeable — or state that model with
+its exact setting and its refined prompt so the task is re-sent properly
+rather than merely completed. A task that goes through on the default row
+without this statement is a routing failure even when the answer looks
+right.
+
 ## Running Things
 
 | Task | Command |
@@ -686,13 +733,13 @@ the suite:
 
 | Platform | Environment | Interpreter | Result |
 | --- | --- | --- | --- |
-| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1616 passed |
-| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1616 passed (1616 collected) |
+| Windows | `.venv-win/` | `.venv-win/Scripts/python.exe` (3.14.5) | 1630 passed |
+| WSL/Linux | `.venv-wsl/` | `.venv-wsl/bin/python` (3.12.3) | 1630 passed (1630 collected) |
 
-The documented suite size (1616) is the same on both platforms: it is what
+The documented suite size (1630) is the same on both platforms: it is what
 each collects, and what each full run reports. The WSL run now has no skip
 either: on 24 December 2026 the Backup green check gained a REST fallback
-for machines without `gh`, so both platforms pass all 1616 cases. The full
+for machines without `gh`, so both platforms pass all 1630 cases. The full
 run under WSL on 11
 December 2026 passed 1581 with one registered skip, which is the Backup
 green check finding no `gh` on that side; the full run on Windows passed
@@ -1278,7 +1325,7 @@ or the correction is half-applied.
 - 92 imperative scripts, 21 functional, 41 OOP, plus `advanced_projects`
   (machine_learning notebooks, transactions xlsx pipeline, music player).
 - `scripts/test_equity.py` measures test-equity across the portfolio: a composite surface (methods, attributes, command types, input/output points) versus pytest cases plus guard assertions, attributed per module via resolved FILE/FOLDER constants. `tests/test_scripts/test_test_equity.py` guards it: 160 modules, 159 with tests, 1 full-range failure (the deliberate `main.py` stub), density CV 2.72 ratcheted at 2.72 (measured baseline 2.7132), min/max ratio 450 ratcheted at 450 (measured 432.67).
-- 1616 passing tests, ~99% line coverage and 95% branch coverage (149 of the
+- 1630 passing tests, ~99% line coverage and 95% branch coverage (149 of the
   160 measured `python/` files at 100% lines, including both music-player
   GUIs; the 160 non-`__init__.py` files are the number a docstring sweep
   covers). The 160 counts files that carry at least one statement. The
