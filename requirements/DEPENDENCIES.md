@@ -80,8 +80,8 @@ Declared in `requirements-win_dev.in` (7 packages):
 | `ipython` | 9.19.1 | Rich interactive REPL |
 | `pywinpty` | 3.1.2 | **Windows-only** pseudo-terminal bridge (used by `terminado`/Jupyter) |
 | `colorama` | 0.4.6 | ANSI colour codes on the Windows console (IPython + qrcode) |
-| `mypy` | 2.4.1 | Static type checker for editor/LSP workflows |
-| `ruff` | 0.17.6 | Fast Python linting and formatting for the development workspace |
+| `mypy` | 2.5.0 | Static type checker for editor/LSP workflows |
+| `ruff` | 0.17.8 | Fast Python linting and formatting for the development workspace |
 
 **Transitive closure** frozen in `requirements-win_dev.txt`: Jupyter servers/clients (`jupyterlab`, `notebook`, `jupyter-server`, `nbconvert`, `nbclient`, `nbformat`, `jupyter-core`, `jupyter-client`, `tornado`, `pyzmq`, `terminado` ...), REPL internals (`jedi`, `parso`, `prompt-toolkit`, `stack-data`, `asttokens`, `executing`, `pure-eval`, `matplotlib-inline`), web transport (`httpx`, `httpcore`, `anyio`, `h11`), JSON-schema utilities (`jsonschema`, `referencing`, `rpds-py`, `arrow`, `fqdn`, URI/RFC validators), notebook converters (`nbconvert` stack: `bleach`, `soupsieve`, `jinja2`, `mistune`, `pandocfilters`, `beautifulsoup4`, `tinycss2`, `webencodings`, `defusedxml`), security (`argon2-cffi`, `argon2-cffi-bindings`, `cffi`, `pycparser`), mypy support (`mypy-extensions`, `ast-serialize`, `librt`, `pathspec`, `typing-extensions`), and kernel/widget support (`comm`, `debugpy`, `ipywidgets`, `widgetsnbextension`, `jupyterlab-widgets`, `nest-asyncio2`, `traitlets`, `psutil`).
 
