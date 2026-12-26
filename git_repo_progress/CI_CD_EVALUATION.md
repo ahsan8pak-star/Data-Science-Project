@@ -500,3 +500,33 @@ mirrors on 24 December 2026; local, GitHub and GitLab `main` were level at
 - **GitLab** pipeline `85` (`3244407364`) passed; its `pytest` job
   `19294850708` ran for 175.4 s. The job trace needs a token, so only the
   pass status and duration were read from the public API.
+
+## Dependabot PR triage and manual bump: 26 December 2026
+
+Backup Dependabot PRs #23 (`ruff` 0.17.6 → 0.17.8) and #24 (`mypy` 2.4.1
+→ 2.5.0) failed on both platforms (Ubuntu py3.12 and Windows py3.14) on
+the same two guards:
+
+- `test_every_git_identity_is_named_in_the_review`: the Dependabot commit
+  adds the author identity `dependabot[bot]`, which `HISTORY_REVIEW.md`
+  does not name (and does not name on `main`, because Dependabot commits
+  never land there).
+- `test_table_pins_match_the_compiled_file[B]`: the compiled
+  `requirements-win_dev.txt` carries the new pin while the Tier B table in
+  `DEPENDENCIES.md` still states the old one (ruff 0.17.6 / mypy 2.4.1).
+
+The PRs also rewrote `requirements-win_dev.txt` from 105 to 333 lines in
+pip-compile's default layout, a format `requirements_sync.py` never
+produces. The venvs are not the cause: Backup's `.venv-win` held ruff
+0.17.6 and mypy 2.4.1, matching its pins, so a manifest-only bump would
+also fail the sync audit.
+
+**Fix.** Followed the house route (Dependabot PRs are never merged): in
+Data-Science-Project, upgraded `.venv-win` to ruff 0.17.8 and mypy 2.5.0,
+ran `requirements_sync.py` (only those two lines changed in the manifest),
+and updated both Tier B rows in `DEPENDENCIES.md`. Verified: audit CLEAN,
+`pip check` clean, ruff at the 251 baseline, Windows 1634 passed in
+112.83 s and WSL 1634 passed in 216.92 s. Pushed as `60029fd`; GitHub run
+`51975754839` passed on both legs and GitLab pipeline `89` passed. Closed
+Backup PRs #23 and #24 with a superseding comment; the next sync from
+Project carries the bump into the Backup mirror.
