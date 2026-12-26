@@ -485,7 +485,7 @@ both platforms. Locally Windows reports **1634 passed** and WSL reports
 XML): the 9 skips are the untracked `python/sandbox/aim.py` (1), no
 `backup` remote in the clone (1), and the SSH-only mirror and Backup
 comparisons (7). The advisory audit line is unchanged:
-`check_advisories: CLEAN - 3 manifest(s), 231 pins, 2 accepted advisory
+`check_advisories: CLEAN - 3 manifest(s), 230 pins, 2 accepted advisory
 finding(s)`.
 
 **Observed run at `5aa4607`.** The change was committed and pushed to both
