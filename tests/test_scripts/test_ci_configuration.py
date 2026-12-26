@@ -28,12 +28,17 @@ reader to work out which pipeline had lost what.
 import re
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GITHUB_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "tests.yml"
 GITLAB_WORKFLOW = REPO_ROOT / ".gitlab-ci.yml"
 PYPROJECT = REPO_ROOT / "pyproject.toml"
 CI_EVALUATION = REPO_ROOT / "git_repo_progress" / "CI_CD_EVALUATION.md"
 AGENTS_DOC = REPO_ROOT / "agentic_models" / "AGENTS.md"
+ROOT_AGENTS = REPO_ROOT / "AGENTS.md"
+PROGRESSION = REPO_ROOT / "git_repo_progress" / "PROGRESSION.md"
+FILE_RANKING = REPO_ROOT / "rank_file_scores" / "FILE_RANKING_GUIDE.md"
 
 
 def _documented_python_minors():
@@ -48,6 +53,114 @@ def _documented_python_minors():
         "versions in its platform table"
     )
     return windows.group(1), linux.group(1)
+
+
+def _standing_expected_output():
+    """
+    The newest "**Expected output of a green run.**" paragraph, flattened.
+
+    The record keeps every dated section's own snapshot - 1609 collected,
+    1607 passed, 1616 parsed - and those are history that must not be
+    touched. The claim about *now* is the last such paragraph in the file,
+    so the last marker wins: taking the first would read the 24 December
+    snapshot as the current expectation.
+
+    The paragraph is then cut at the next dated observation or section
+    heading, because those repeat numbers belonging to the run they
+    describe rather than to the standing claim.
+    """
+    text = CI_EVALUATION.read_text(encoding="utf-8")
+    marker = "**Expected output of a green run.**"
+    assert marker in text, (
+        "CI_CD_EVALUATION.md states no expected output for a green run; "
+        "that paragraph is what the count guards are compared against, "
+        "so losing it loses the claim entirely"
+    )
+    standing = text.rsplit(marker, 1)[1]
+    cuts = [standing.find(s) for s in ("**Observed run", "\n## ")]
+    cuts = [c for c in cuts if c != -1]
+    if cuts:
+        standing = standing[: min(cuts)]
+    return " ".join(standing.split())
+
+
+def _expected_figures():
+    """Parse the standing paragraph into every number it claims."""
+    standing = _standing_expected_output()
+    collected = re.search(r"The suite has (\d+) collected cases", standing)
+    windows = re.search(r"Windows reports \*\*(\d+) passed\*\*", standing)
+    wsl = re.search(
+        r"WSL reports \*\*(\d+) passed, (\d+) skipped\*\*", standing
+    )
+    ci = re.search(
+        r"expected to report \*\*(\d+) passed, (\d+) skipped, "
+        r"(\d+) failed, (\d+) errors\*\* \((\d+) parsed",
+        standing,
+    )
+    skips = re.search(r"the (\d+) skips are", standing)
+    hits = {
+        "collected total": collected,
+        "Windows line": windows,
+        "WSL line": wsl,
+        "CI line": ci,
+        "skip count": skips,
+    }
+    missing = [name for name, hit in hits.items() if hit is None]
+    assert missing == [], (
+        "the standing expected-output paragraph no longer states "
+        + ", ".join(missing)
+        + "; these guards read the figures rather than trusting them, so "
+        "an unparseable claim has to fail loudly"
+    )
+    figures = {
+        "collected": int(collected.group(1)),
+        "windows_passed": int(windows.group(1)),
+        "wsl_passed": int(wsl.group(1)),
+        "wsl_skipped": int(wsl.group(2)),
+        "ci_passed": int(ci.group(1)),
+        "ci_skipped": int(ci.group(2)),
+        "ci_failed": int(ci.group(3)),
+        "ci_errors": int(ci.group(4)),
+        "junit": int(ci.group(5)),
+        "stated_skips": int(skips.group(1)),
+    }
+    # The breakdown sentence ends where the advisory line begins; the
+    # period inside `aim.py` stops a plain sentence regex short.
+    start = standing.index("skips are")
+    tail = standing[start:]
+    boundary = re.search(r"\badvisory\b", tail, re.IGNORECASE)
+    if boundary:
+        tail = tail[: boundary.start()]
+    figures["breakdown"] = [int(n) for n in re.findall(r"\((\d+)\)", tail)]
+    return figures
+
+
+def _collected_every_tests_folder(request):
+    """
+    True when this session collected every tests/ subdirectory.
+
+    Mirrors `_is_full_run` in `test_repo_doc_numbers.py`: a suite-size
+    claim can only be checked against a whole-suite collection, because a
+    targeted run of one folder collects a fraction of it. Kept local so
+    this file stays a standalone reader of the CI documents, which is the
+    shape every other guard in it has.
+    """
+    areas = {
+        p.name
+        for p in (REPO_ROOT / "tests").iterdir()
+        if p.is_dir() and not p.name.startswith(("__", "."))
+    }
+    found = set()
+    for item in request.session.items:
+        node = getattr(item, "path", None) or getattr(item, "fspath", None)
+        if node is None:
+            continue
+        parts = Path(str(node)).parts
+        if "tests" in parts:
+            index = parts.index("tests")
+            if index + 1 < len(parts):
+                found.add(parts[index + 1])
+    return areas <= found
 
 
 def test_both_ci_pipelines_run_the_report_runner_with_coverage():
@@ -181,6 +294,147 @@ def test_ci_cd_evaluation_record_exists():
         "CI_CD_EVALUATION.md is missing required section(s): "
         + ", ".join(missing)
         + "; the write-up must still answer every one of these questions"
+    )
+
+
+def test_the_standing_collected_figure_agrees_with_the_suite_docs():
+    """
+    The expected-output paragraph and the other suite figures agree.
+
+    CI_CD_EVALUATION.md was the one place a suite count could go stale
+    without failing anything: the doc-number guards pin AGENTS.md,
+    PROGRESSION.md and FILE_RANKING_GUIDE.md to the live collection, but
+    nothing read the expected-output paragraph, so it could keep saying
+    one number while every other document moved on. Tying it to the
+    documents those guards already check closes the gap in both
+    directions, and on a full run the chain reaches the live count too:
+    this test pins the paragraph to AGENTS.md, and
+    `test_agents_passing_count_matches_the_session` pins AGENTS.md to
+    what pytest actually collected.
+    """
+    collected = _expected_figures()["collected"]
+    claims = {
+        "AGENTS.md": re.findall(
+            r"\((\d{3,4}) passed\)",
+            ROOT_AGENTS.read_text(encoding="utf-8"),
+        ),
+        "agentic_models/AGENTS.md": re.findall(
+            r"(\d{3,4}) passing tests",
+            AGENTS_DOC.read_text(encoding="utf-8"),
+        ),
+        "PROGRESSION.md": re.findall(
+            r"(\d{3,4}) (?:tests|passing)",
+            PROGRESSION.read_text(encoding="utf-8"),
+        ),
+        "FILE_RANKING_GUIDE.md": re.findall(
+            r"(\d{3,4}) passed",
+            FILE_RANKING.read_text(encoding="utf-8"),
+        ),
+    }
+    stale = {
+        name: values
+        for name, values in claims.items()
+        if not values or any(int(v) != collected for v in values)
+    }
+    assert stale == {}, (
+        f"CI_CD_EVALUATION.md claims {collected} collected, but these "
+        f"documents disagree: {stale}; one of them is stale and no other "
+        "guard can see which"
+    )
+
+
+def test_the_ci_split_sums_to_the_collected_total():
+    """
+    The green-run figures must add up in both directions.
+
+    passed + skipped is what CI prints, the JUnit total is what the
+    report parsed, and the two local lines are the same collection
+    without the clone's skips. Any one of them drifting alone means a
+    document was half-updated, which is precisely the state a reader
+    trusting the paragraph would act on.
+    """
+    figures = _expected_figures()
+    problems = []
+    if figures["windows_passed"] != figures["collected"]:
+        problems.append(
+            f"Windows says {figures['windows_passed']} passed, collected "
+            f"{figures['collected']}"
+        )
+    if figures["wsl_passed"] != figures["collected"]:
+        problems.append(
+            f"WSL says {figures['wsl_passed']} passed, collected "
+            f"{figures['collected']}"
+        )
+    if figures["wsl_skipped"] != 0:
+        problems.append(
+            f"the local WSL line claims {figures['wsl_skipped']} skipped; "
+            "only the CI clone is documented as skipping"
+        )
+    if figures["ci_passed"] + figures["ci_skipped"] != figures["collected"]:
+        problems.append(
+            f"CI splits {figures['ci_passed']} + {figures['ci_skipped']} "
+            f"!= {figures['collected']}"
+        )
+    if figures["junit"] != figures["collected"]:
+        problems.append(
+            f"the JUnit report parsed {figures['junit']}, collected "
+            f"{figures['collected']}"
+        )
+    if figures["ci_failed"] or figures["ci_errors"]:
+        problems.append(
+            f"a green run must report 0 failed and 0 errors, the "
+            f"paragraph says {figures['ci_failed']} and "
+            f"{figures['ci_errors']}"
+        )
+    assert problems == [], (
+        "the standing expected-output figures do not reconcile: "
+        + "; ".join(problems)
+    )
+
+
+def test_the_skip_breakdown_adds_up():
+    """
+    The nine skips are enumerated; the enumeration must equal the count.
+
+    aim.py (1), the missing `backup` remote (1) and the SSH-only mirror
+    and Backup comparisons (7) are why CI reports 9 skipped rather than
+    0. If the count grows without the breakdown - or the other way
+    round - the paragraph contradicts itself and a reader cannot tell
+    which environment the extra skip belongs to.
+    """
+    figures = _expected_figures()
+    assert figures["breakdown"], (
+        "the standing paragraph names a skip count but enumerates no "
+        "skips; the breakdown is what makes the count checkable"
+    )
+    assert sum(figures["breakdown"]) == figures["stated_skips"], (
+        f"the breakdown {figures['breakdown']} sums to "
+        f"{sum(figures['breakdown'])}, but the paragraph says "
+        f"{figures['stated_skips']} skips"
+    )
+    assert figures["stated_skips"] == figures["ci_skipped"], (
+        f"the breakdown describes {figures['stated_skips']} skips while "
+        f"the CI line reports {figures['ci_skipped']}"
+    )
+
+
+def test_the_standing_collected_figure_matches_the_live_suite(request):
+    """
+    The paragraph's collected total is what pytest actually collects.
+
+    The offline test above ties the paragraph to AGENTS.md; this makes
+    the same claim directly, so a stale expected output fails with this
+    document's own name instead of a message about a different file.
+    Skipped on a targeted run, where one folder collects a fraction of
+    the suite and the comparison would be meaningless.
+    """
+    collected = _expected_figures()["collected"]
+    if not _collected_every_tests_folder(request):
+        pytest.skip("suite-wide count only meaningful on a full-suite run")
+    actual = len(request.session.items)
+    assert collected == actual, (
+        f"CI_CD_EVALUATION.md expects {collected} collected cases but "
+        f"this run collected {actual}; the expected output is stale"
     )
 
 

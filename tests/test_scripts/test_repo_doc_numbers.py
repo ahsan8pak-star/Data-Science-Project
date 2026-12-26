@@ -1674,6 +1674,17 @@ class TestPytestSkipSitesAreRegistered:
             "keeps practice code outside version control), so a fresh clone "
             "must not fail on it",
         ),
+        "tests/test_scripts/test_ci_configuration.py": (
+            1,
+            (
+                "the standing expected-output figure in CI_CD_EVALUATION.md "
+                "is only checkable against a whole-suite collection: a "
+                "targeted run of one folder collects a fraction of the "
+                "suite, so the comparison would be meaningless there; "
+                "skipping keeps a partial run honest instead of reporting a "
+                "mismatch that is only an artefact of what was collected"
+            ),
+        ),
         "tests/test_scripts/test_repo_doc_numbers.py": (
             12,
             "two suite-wide test-count claims, which are only meaningful "

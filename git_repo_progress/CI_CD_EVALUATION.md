@@ -478,10 +478,10 @@ metadata and the two local environments were brought into line:
   guard file gained four offline tests for the `gh` and REST paths and their
   error handling. None of the seven tests uses the network.
 
-**Expected output of a green run.** The suite has 1630 collected cases on
-both platforms. Locally Windows reports **1630 passed** and WSL reports
-**1630 passed, 0 skipped**. In CI both legs are expected to report
-**1621 passed, 9 skipped, 0 failed, 0 errors** (1630 parsed from the JUnit
+**Expected output of a green run.** The suite has 1634 collected cases on
+both platforms. Locally Windows reports **1634 passed** and WSL reports
+**1634 passed, 0 skipped**. In CI both legs are expected to report
+**1625 passed, 9 skipped, 0 failed, 0 errors** (1634 parsed from the JUnit
 XML): the 9 skips are the untracked `python/sandbox/aim.py` (1), no
 `backup` remote in the clone (1), and the SSH-only mirror and Backup
 comparisons (7). The advisory audit line is unchanged:
