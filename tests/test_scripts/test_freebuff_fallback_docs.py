@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ROOT_AGENTS = REPO_ROOT / "AGENTS.md"
 DETAILED_AGENTS = REPO_ROOT / "agentic_models" / "AGENTS.md"
 
-RETRIEVED = "23 December 2026"
+RETRIEVED = "27 December 2026"
 
 LADDER_LABELS = {
     "minimal": "Instant",

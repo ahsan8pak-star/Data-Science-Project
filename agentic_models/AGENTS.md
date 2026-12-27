@@ -566,11 +566,14 @@ Freebuff model selection happens in the picker under the composer (**Auto** is
 the default; **Advanced Mode** shows every row), not from inside a
 conversation. Read this before choosing a model or a thinking level.
 
-**Retrieved 23 December 2026** from the Freebuff docs
-(<https://docs.freebuff.page/models>) and the public catalog at HEAD
-(`CodebuffAI/freebuff`: `common/src/constants/freebuff-models.ts`,
-`reasoning-effort.ts`, `util/freebuff-model-presets.ts`). The picker is the
-authority for the account; rows and promotions change.
+**Retrieved 27 December 2026** from the Freebuff docs
+(<https://docs.freebuff.page>: `/models`, `/free`, `/plans-and-allowances`,
+`/faq`; and `https://freebuff.com/pricing`) and the public source at HEAD
+(`CodebuffAI/freebuff`: `freebuff-models.ts`, `reasoning-effort.ts`,
+`freebuff-model-presets.ts`, `freebuff-model-picker.ts`,
+`freebuff-cost-ladder.ts`, `freebuff-hours.ts`, `freebuff-session.ts`,
+`freebuff-model-catalog.ts`). The picker is the authority for the account;
+rows and promotions change.
 
 **Web read, not a local npm install.** The catalog was read over the web from
 the public docs and GitHub source at HEAD, not by installing the `freebuff`
@@ -611,11 +614,39 @@ Rules the source enforces:
   the task through, best for most work; **Max** = the most reasoning, slowest
   replies, for hard bugs and large changes. Summary: "Instant answers quickest;
   Max thinks longest."
-- **Full-access slider.** Instant = DeepSeek V4.1 Flash at `low`; Balanced = at
-  `high`; Powerful = at `max`.
+- **Full-access slider.** Instant and Balanced = DeepSeek V4.1 Flash at `low`
+  (Balanced changed from `high` on 17 December 2026); Powerful = at `max`.
 - **Variants ×1, ×2, ×3** in the picker are the model's cost in hours, not a
   speed setting. Limited access can use ×1 and ×2; full access adds ×3.
 - **Mobile** apps hide the picker and use the default.
+
+### Presets, access tiers and daily hours
+
+The picker preset maps to a model per access tier (`freebuff-model-presets.ts`,
+`freebuff-model-picker.ts`, `freebuff-cost-ladder.ts`):
+
+| Picker stop | Full access | Limited access |
+| --- | --- | --- |
+| Instant | DeepSeek V4.1 Flash at `low` | DeepSeek V4.1 Flash Slow, or a zero-priced free row |
+| Balanced | DeepSeek V4.1 Flash at `low` | DeepSeek V4.1 Flash Slow, or a zero-priced free row |
+| Powerful | DeepSeek V4.1 Flash at `max` | DeepSeek V4.1 Flash at `high`, or Muse Spark 1.3 for a subscriber or a balance of 100 freebucks or more |
+
+- **Chat mode.** Balanced is DeepSeek V4.1 Flash Slow at every tier.
+- **Hybrid picker for new free accounts.** The account default shows as
+  **Powerful** behind one switch and steps to Balanced, then Free, as the
+  daily hours are spent. The server sets the thresholds.
+- **Daily hours.** One pool per account, refilled at midnight local time, with
+  no carry-over to the next day.
+- **Free plan hours.** United States 30; United Kingdom, Canada and Australia
+  21; France, Spain and Italy 12; other regions 5; VPN or proxy 4. The 5- and
+  4-hour tiers give limited access.
+- **Paid plan hours (full / limited).** Starter 50 / 21; Plus 80 / 40; Pro
+  130 / 70.
+- **Session.** One session is one hour on one model. Hours come from the daily
+  pool first, then the wallet. The unused part of a session returns to the
+  pool. Only one session runs at a time.
+- **Free rows (0 hours).** Beam 1.0, Glyph Cluster and Nemotron 3.5 Lightning,
+  plus zero-priced Solar promotions while offered.
 
 ### Models and inputs (catalog snapshot)
 

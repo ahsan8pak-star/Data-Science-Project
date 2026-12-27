@@ -81,6 +81,21 @@ row).
 - **Privacy:** DeepSeek V4.1 Flash, both Solars and Muse Spark 1.3 may train on
   data; MiMo v2.6 Flash Fast, GLM 5.3 Flash and the premium rows are marked
   service. Never put `.env` values, keys or personal data in a prompt.
+- **Presets (27 December 2026 source):** full access — Instant and Balanced
+  are DeepSeek V4.1 Flash at `low` (Balanced changed from `high` on
+  17 December 2026); Powerful is at `max`. Limited access — Instant and
+  Balanced are DeepSeek V4.1 Flash Slow or a zero-priced free row; Powerful is
+  DeepSeek V4.1 Flash at `high`, or Muse Spark 1.3 for a subscriber or a
+  balance of 100 freebucks or more. Chat-mode Balanced is DeepSeek V4.1 Flash
+  Slow at every tier. New free accounts may start at Powerful behind one
+  switch and step to Balanced, then Free, as hours are spent. Detail:
+  §"Presets, access tiers and daily hours" in `agentic_models/AGENTS.md`.
+- **Daily hours:** one pool per account, refilled at midnight local time, no
+  carry-over. Free plan: US 30; UK, Canada and Australia 21; France, Spain and
+  Italy 12; other regions 5; VPN or proxy 4. Paid plans (full / limited):
+  Starter 50/21, Plus 80/40, Pro 130/70. A session is one hour on one model;
+  ×1/×2/×3 costs 1/2/3 hours per session-hour; unused time returns. Zero-hour
+  rows: Beam 1.0, Glyph Cluster and Nemotron 3.5 Lightning.
 
 ## Ollama local fallback — models, settings and prompt discipline
 
