@@ -929,9 +929,28 @@ followed by Summer 2027 Block II and the Year 3 project work.
 
 ## 7. Session log
 
-The session log is split into monthly files under `git_repo_progress/2026/`
+The session log is split into monthly files under `git_repo_progress/YYYY/`
 to keep each file readable (one month per file, newest first within each).
 Append-only (project rule 13); contributors: A.I.M, om001219, thenameisAiman.
+The 2027 files are created ahead of time and wait as empty tables; work
+resumes on 2 January 2027, counted in Sunday-to-Saturday weeks.
+
+2027:
+
+- [2027-12_SESSIONS.md](2027/2027-12_SESSIONS.md) — December 2027 (no rows recorded yet)
+- [2027-11_SESSIONS.md](2027/2027-11_SESSIONS.md) — November 2027 (no rows recorded yet)
+- [2027-10_SESSIONS.md](2027/2027-10_SESSIONS.md) — October 2027 (no rows recorded yet)
+- [2027-09_SESSIONS.md](2027/2027-09_SESSIONS.md) — September 2027 (no rows recorded yet)
+- [2027-08_SESSIONS.md](2027/2027-08_SESSIONS.md) — August 2027 (no rows recorded yet)
+- [2027-07_SESSIONS.md](2027/2027-07_SESSIONS.md) — July 2027 (no rows recorded yet)
+- [2027-06_SESSIONS.md](2027/2027-06_SESSIONS.md) — June 2027 (no rows recorded yet)
+- [2027-05_SESSIONS.md](2027/2027-05_SESSIONS.md) — May 2027 (no rows recorded yet)
+- [2027-04_SESSIONS.md](2027/2027-04_SESSIONS.md) — April 2027 (no rows recorded yet)
+- [2027-03_SESSIONS.md](2027/2027-03_SESSIONS.md) — March 2027 (no rows recorded yet)
+- [2027-02_SESSIONS.md](2027/2027-02_SESSIONS.md) — February 2027 (no rows recorded yet)
+- [2027-01_SESSIONS.md](2027/2027-01_SESSIONS.md) — January 2027 (no rows recorded yet)
+
+2026:
 
 - [2026-12_SESSIONS.md](2026/2026-12_SESSIONS.md) — December 2026
 - [2026-11_SESSIONS.md](2026/2026-11_SESSIONS.md) — November 2026
