@@ -530,3 +530,22 @@ and updated both Tier B rows in `DEPENDENCIES.md`. Verified: audit CLEAN,
 `51975754839` passed on both legs and GitLab pipeline `89` passed. Closed
 Backup PRs #23 and #24 with a superseding comment; the next sync from
 Project carries the bump into the Backup mirror.
+
+## Observed run at `7777e47`: 27 December 2026
+
+The 27 December Freebuff source docs commits (`e68ea08`, `7777e47`) were
+pushed to both Project mirrors on 27 December 2026; local, GitHub and
+GitLab `main` were level at
+`7777e47125881eb1cab7ef86ca279b3d9fcbea0a`. No test was added or removed,
+so the standing expected output above still applies (1634 collected,
+1625 passed and 9 skipped in CI).
+
+- **GitHub Actions** run `52115989434` (`tests`) passed on both legs:
+  `ubuntu-latest / py3.12` (job `161149583888`) and
+  `windows-latest / py3.14` (job `161149584261`), 13:31:22Z to 13:34:04Z.
+- **GitLab** pipeline `93` (`3252368749`) passed; its `pytest` job
+  `19338828322` ran for 175.2 s. The job trace needs a token, so only the
+  pass status and duration were read from the public API.
+
+On 28 December 2026 the weekly automation synced the Backup mirrors from
+`c8455be` to `7777e47` and verified the push on both Backup push URLs.
